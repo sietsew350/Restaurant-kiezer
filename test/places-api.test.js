@@ -49,3 +49,40 @@ test('searchNearby throws with status on non-2xx', async () => {
 test('photoUrl builds media URL', () => {
   assert.equal(photoUrl('places/a/photos/p', { apiKey: 'K' }), 'https://places.googleapis.com/v1/places/a/photos/p/media?maxWidthPx=800&key=K');
 });
+
+import { searchFood, normalizePlace } from '../src/places.js';
+
+test('normalizePlace sets servesFood from servesLunch/Dinner/Brunch', () => {
+  const o = { lat: 0, lng: 0 };
+  assert.equal(normalizePlace({ id: 'a', servesDinner: true }, o).servesFood, true);
+  assert.equal(normalizePlace({ id: 'a', servesLunch: false, servesDinner: false, servesBrunch: false }, o).servesFood, false);
+  assert.equal(normalizePlace({ id: 'a' }, o).servesFood, null);
+});
+
+test('searchNearby asks for serves* fields and accepts includedTypes', async () => {
+  const calls = [];
+  await searchNearby({ lat: 1, lng: 1, radius: 500, includedTypes: ['bar', 'pub'] }, { apiKey: 'K', fetchFn: okFetch({}, calls) });
+  const mask = calls[0].init.headers['X-Goog-FieldMask'];
+  for (const f of ['places.servesLunch', 'places.servesDinner', 'places.servesBrunch']) assert.ok(mask.includes(f), f);
+  assert.deepEqual(JSON.parse(calls[0].init.body).includedTypes, ['bar', 'pub']);
+});
+
+test('searchFood merges restaurants with bars/pubs/cafes that serve food', async () => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    const types = JSON.parse(init.body).includedTypes;
+    calls.push(types);
+    const places = types.includes('restaurant')
+      ? [{ id: 'r1', types: ['restaurant'] }, { id: 'both', types: ['pub', 'restaurant'] }]
+      : [
+        { id: 'pubfood', types: ['pub', 'bar'], servesDinner: true },
+        { id: 'cocktails', types: ['bar'], servesLunch: false, servesDinner: false },
+        { id: 'unknown', types: ['cafe'] },
+        { id: 'both', types: ['pub', 'restaurant'] },
+      ];
+    return { ok: true, status: 200, json: async () => ({ places }) };
+  };
+  const r = await searchFood({ lat: 0, lng: 0, radius: 500 }, { apiKey: 'K', fetchFn });
+  assert.deepEqual(calls, [['restaurant'], ['bar', 'pub', 'cafe', 'wine_bar']]);
+  assert.deepEqual(r.map((x) => x.id).sort(), ['both', 'pubfood', 'r1']);
+});

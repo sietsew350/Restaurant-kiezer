@@ -91,3 +91,11 @@ test('selectTop default limit 10 and empty input', () => {
 test('selectTop returns fewer than 10 when that is all there is', () => {
   assert.equal(selectTop([mk('a', 4, 1), mk('b', 3, 1)], { maxPrice: 4 }).length, 2);
 });
+
+import { artKey } from '../public/art.js';
+test('artKey maps bars and pubs to beer, cafes to croissant', () => {
+  assert.equal(artKey(['pub', 'bar']), 'beer');
+  assert.equal(artKey(['wine_bar']), 'beer');
+  assert.equal(artKey(['cafe']), 'croissant');
+  assert.equal(artKey(['restaurant']), 'plate');
+});

@@ -540,6 +540,99 @@
      }
     }
    ]
+  },
+  {
+   "id": "fx12",
+   "displayName": {
+    "text": "Café De Kroon"
+   },
+   "primaryTypeDisplayName": {
+    "text": "Pub"
+   },
+   "types": [
+    "pub",
+    "bar"
+   ],
+   "rating": 4.7,
+   "userRatingCount": 380,
+   "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
+   "servesDinner": true,
+   "servesLunch": true,
+   "currentOpeningHours": {
+    "openNow": true
+   },
+   "formattedAddress": "Voorbeeldstraat 12, Amsterdam",
+   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Caf%C3%A9%20De%20Kroon",
+   "location": {
+    "latitude": 52.371199999999995,
+    "longitude": 4.8932
+   },
+   "reviews": [
+    {
+     "authorAttribution": {
+      "displayName": "Lotte"
+     },
+     "rating": 5,
+     "text": {
+      "text": "Gezellig bruin café, de stoofvlees met frietjes is een aanrader."
+     }
+    },
+    {
+     "authorAttribution": {
+      "displayName": "Jeroen"
+     },
+     "rating": 4,
+     "text": {
+      "text": "Grote bierkaart en eerlijke borden eten."
+     }
+    }
+   ]
+  },
+  {
+   "id": "fx13",
+   "displayName": {
+    "text": "Bierhuis Het Anker"
+   },
+   "primaryTypeDisplayName": {
+    "text": "Bar"
+   },
+   "types": [
+    "bar"
+   ],
+   "rating": 4.6,
+   "userRatingCount": 520,
+   "priceLevel": "PRICE_LEVEL_MODERATE",
+   "servesDinner": true,
+   "servesLunch": true,
+   "currentOpeningHours": {
+    "openNow": true
+   },
+   "formattedAddress": "Voorbeeldstraat 13, Amsterdam",
+   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Bierhuis%20Het%20Anker",
+   "location": {
+    "latitude": 52.368199999999995,
+    "longitude": 4.8962
+   },
+   "reviews": [
+    {
+     "authorAttribution": {
+      "displayName": "Lotte"
+     },
+     "rating": 5,
+     "text": {
+      "text": "Gezellig bruin café, de stoofvlees met frietjes is een aanrader."
+     }
+    },
+    {
+     "authorAttribution": {
+      "displayName": "Jeroen"
+     },
+     "rating": 4,
+     "text": {
+      "text": "Grote bierkaart en eerlijke borden eten."
+     }
+    }
+   ]
   }
  ]
 }

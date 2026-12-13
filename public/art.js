@@ -45,6 +45,10 @@ export const ART = {
   fish: svg(`${plate}<path d="M50 106q30-34 74-14l24-18v64l-24-18q-44 20-74-14z" fill="#3E7C8C"/>
     <circle cx="70" cy="100" r="5" fill="#FBF5EC"/><path d="M96 92q8 14 0 28M110 90q8 16 0 32" stroke="#FBF5EC" stroke-width="3" fill="none"/>
     <circle cx="140" cy="150" r="9" fill="#F6C453"/>`),
+  beer: svg(`<path d="M56 60h70l-6 104q-1 12-13 12H75q-12 0-13-12z" fill="#F2A93B"/>
+    <path d="M126 80h14q16 0 16 18v22q0 18-16 18h-17l1-14h14q4 0 4-6V100q0-6-4-6h-12z" fill="#FBF5EC" opacity=".9"/>
+    <path d="M50 62q-6-26 20-26 6-14 24-8 14-10 28 4 22 0 18 30z" fill="#FBF5EC"/>
+    ${[[78, 110], [96, 130], [86, 150], [104, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#FBF5EC" opacity=".6"/>`).join('')}`),
   plate: svg(`${plate}<path d="M28 60v40M20 60v20q8 10 16 0V60M28 100v70" stroke="#FBF5EC" stroke-width="5" stroke-linecap="round" fill="none"/>
     <path d="M176 60q-14 20 0 50v60" stroke="#FBF5EC" stroke-width="6" stroke-linecap="round" fill="none"/>
     <g fill="none" stroke="#B9A6BF" stroke-width="4" stroke-linecap="round"><path d="M86 90q-8-12 0-24t0-24"/><path d="M114 90q-8-12 0-24t0-24"/></g>`),
@@ -52,7 +56,7 @@ export const ART = {
 
 export const BG = {
   pizza: '#F6C453', pasta: '#3E7C8C', sushi: '#D98A94', burger: '#3E7C8C', curry: '#6E9A5B', taco: '#D98A94',
-  noodles: '#F6C453', salad: '#F29E4C', croissant: '#D98A94', greek: '#F6E1B5', fish: '#F29E4C', plate: '#4A2A57',
+  noodles: '#F6C453', salad: '#F29E4C', croissant: '#D98A94', greek: '#F6E1B5', fish: '#F29E4C', beer: '#3E7C8C', plate: '#4A2A57',
 };
 
 const RULES = [
@@ -61,10 +65,12 @@ const RULES = [
   ['thai', 'noodles'], ['vietnamese', 'noodles'], ['ramen', 'noodles'], ['asian', 'noodles'], ['korean', 'noodles'],
   ['vegetarian', 'salad'], ['vegan', 'salad'], ['french', 'croissant'], ['cafe', 'croissant'], ['bakery', 'croissant'],
   ['greek', 'greek'], ['turkish', 'greek'], ['mediterranean', 'greek'], ['middle_eastern', 'greek'], ['seafood', 'fish'],
+  ['wine_bar', 'beer'], ['pub', 'beer'],
 ];
 
 export function artKey(types = []) {
   for (const [needle, key] of RULES) if (types.some((t) => t.includes(needle))) return key;
+  if (types.includes('bar')) return 'beer';
   return 'plate';
 }
 

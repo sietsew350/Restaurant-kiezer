@@ -27,6 +27,7 @@ export function normalizePlace(p, origin) {
     cuisine: p.primaryTypeDisplayName?.text ?? 'Restaurant',
     types: p.types ?? [],
     openNow: p.currentOpeningHours?.openNow ?? null,
+    servesFood: servesFood(p),
     address: p.formattedAddress ?? '',
     photoName: p.photos?.[0]?.name ?? null,
     mapsUrl: p.googleMapsUri ?? null,
@@ -36,6 +37,13 @@ export function normalizePlace(p, origin) {
       text: r.text?.text ?? r.originalText?.text ?? '',
     })),
   };
+}
+
+function servesFood(p) {
+  const v = [p.servesLunch, p.servesDinner, p.servesBrunch];
+  if (v.some((x) => x === true)) return true;
+  if (v.every((x) => x === false)) return false;
+  return null;
 }
 
 export const score = (r) => (r.rating ?? 0) * Math.log10((r.ratingCount ?? 0) + 1);
@@ -53,14 +61,15 @@ export function selectTop(restaurants, { maxPrice = 4, excludeCuisines = [], exc
 const FIELDS = [
   'id', 'displayName', 'rating', 'userRatingCount', 'priceLevel', 'location', 'photos', 'reviews',
   'types', 'currentOpeningHours', 'googleMapsUri', 'primaryTypeDisplayName', 'formattedAddress',
+  'servesLunch', 'servesDinner', 'servesBrunch',
 ].map((f) => 'places.' + f).join(',');
 
-export async function searchNearby({ lat, lng, radius, openNow = false }, { apiKey, fetchFn = fetch }) {
+export async function searchNearby({ lat, lng, radius, openNow = false, includedTypes = ['restaurant'] }, { apiKey, fetchFn = fetch }) {
   const res = await fetchFn('https://places.googleapis.com/v1/places:searchNearby', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': FIELDS },
     body: JSON.stringify({
-      includedTypes: ['restaurant'],
+      includedTypes,
       maxResultCount: 20,
       rankPreference: 'POPULARITY',
       languageCode: 'nl',
@@ -79,4 +88,17 @@ export async function searchNearby({ lat, lng, radius, openNow = false }, { apiK
 
 export function photoUrl(photoName, { apiKey }) {
   return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${encodeURIComponent(apiKey)}`;
+}
+
+// Places where you can eat: restaurants, plus bars, pubs and cafés that Google says serve lunch, dinner or brunch.
+// Two searches, so drinking places don't crowd restaurants out of the 20 results Google returns per search.
+export const DRINK_TYPES = ['bar', 'pub', 'cafe', 'wine_bar'];
+export async function searchFood(q, opts) {
+  const [food, drink] = await Promise.all([
+    searchNearby({ ...q, includedTypes: ['restaurant'] }, opts),
+    searchNearby({ ...q, includedTypes: DRINK_TYPES }, opts),
+  ]);
+  const seen = new Set(food.map((r) => r.id));
+  const extra = drink.filter((r) => !seen.has(r.id) && (r.types.includes('restaurant') || r.servesFood === true));
+  return [...food, ...extra];
 }

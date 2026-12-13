@@ -5,7 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { SessionStore } from './src/session.js';
-import { searchNearby, selectTop, normalizePlace, photoUrl } from './src/places.js';
+import { searchFood, selectTop, normalizePlace, photoUrl } from './src/places.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
@@ -16,7 +16,7 @@ function fixtureSearch({ lat, lng }) {
 
 export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchFn, fetchFn = fetch } = {}) {
   const search = searchFn
-    ?? (process.env.FAKE_PLACES === '1' ? async (q) => fixtureSearch(q) : (q) => searchNearby(q, { apiKey }));
+    ?? (process.env.FAKE_PLACES === '1' ? async (q) => fixtureSearch(q) : (q) => searchFood(q, { apiKey }));
   const store = new SessionStore();
   const sockets = new Map(); // code -> Set<ws>
 
