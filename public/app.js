@@ -22,6 +22,7 @@ let locError = false;
 let busy = false;
 let revealed = null; // winner id whose reveal animation has played
 let shuffling = false;
+let showWinnerInfo = false;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const saved = {
@@ -361,7 +362,7 @@ function renderResult() {
       </div>
     </article>
     <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener">Route openen</a>
-    ${w.website ? `<a class="btn secondary" href="${esc(w.website)}" target="_blank" rel="noopener">Menukaart en website</a>` : ''}
+    <button class="btn secondary" id="info">Menu, info${w.reviews?.length ? ' en reviews' : ''}</button>
     <div class="row">
       ${s.vetoUsed
         ? '<p class="note">Je hebt je veto gebruikt.</p>'
@@ -369,6 +370,13 @@ function renderResult() {
       <button class="btn secondary" id="again">Nieuwe ronde</button>
     </div>
   `;
+  if (fresh) showWinnerInfo = false;
+  if (showWinnerInfo) {
+    app.insertAdjacentHTML('beforeend', `<div class="sheet" role="dialog" aria-label="${esc(w.name)}"><div class="reviews">${infoPanel(w)}<button class="btn" id="infoclose">Terug naar de uitslag</button></div></div>`);
+    app.querySelector('#infoclose').onclick = () => { showWinnerInfo = false; renderResult(); };
+    app.querySelector('#infoclose').focus();
+  }
+  app.querySelector('#info').onclick = () => { showWinnerInfo = true; renderResult(); };
   if (fresh && !calm) confetti();
   const veto = app.querySelector('#veto');
   if (veto) veto.onclick = () => {

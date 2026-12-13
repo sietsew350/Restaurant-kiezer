@@ -158,6 +158,9 @@ legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
 .links { display: flex; flex-direction: column; gap: 10px; }
 .links .btn { font-size: 16px; padding: 13px; }
 .links .btn.secondary, .reviews .btn.secondary { color: var(--plum); border-color: var(--linen-2); }
+.sheet { position: fixed; inset: 0; z-index: 25; background: rgba(20, 8, 26, .6); display: flex; align-items: flex-end; justify-content: center; }
+.sheet .reviews { position: relative; inset: auto; width: 100%; max-width: 460px; max-height: 88dvh; color: var(--plum); border-radius: 24px 24px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); animation: up .25s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .reviews blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--candle); }
 .reviews cite { display: block; font-style: normal; color: var(--ink-soft); font-size: 14px; margin-top: 4px; }
 .vote { display: flex; justify-content: center; gap: 32px; }
@@ -1598,6 +1601,7 @@ let locError = false;
 let busy = false;
 let revealed = null; // winner id whose reveal animation has played
 let shuffling = false;
+let showWinnerInfo = false;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const saved = {
@@ -1936,7 +1940,7 @@ function renderResult() {
       </div>
     </article>
     <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener">Route openen</a>
-    ${w.website ? `<a class="btn secondary" href="${esc(w.website)}" target="_blank" rel="noopener">Menukaart en website</a>` : ''}
+    <button class="btn secondary" id="info">Menu, info${w.reviews?.length ? ' en reviews' : ''}</button>
     <div class="row">
       ${s.vetoUsed
         ? '<p class="note">Je hebt je veto gebruikt.</p>'
@@ -1944,6 +1948,13 @@ function renderResult() {
       <button class="btn secondary" id="again">Nieuwe ronde</button>
     </div>
   `;
+  if (fresh) showWinnerInfo = false;
+  if (showWinnerInfo) {
+    app.insertAdjacentHTML('beforeend', `<div class="sheet" role="dialog" aria-label="${esc(w.name)}"><div class="reviews">${infoPanel(w)}<button class="btn" id="infoclose">Terug naar de uitslag</button></div></div>`);
+    app.querySelector('#infoclose').onclick = () => { showWinnerInfo = false; renderResult(); };
+    app.querySelector('#infoclose').focus();
+  }
+  app.querySelector('#info').onclick = () => { showWinnerInfo = true; renderResult(); };
   if (fresh && !calm) confetti();
   const veto = app.querySelector('#veto');
   if (veto) veto.onclick = () => {
