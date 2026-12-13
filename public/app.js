@@ -1,0 +1,357 @@
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+
+const CUISINES = [
+  ['pizza', 'Pizza'], ['italian', 'Italiaans'], ['sushi', 'Sushi'], ['hamburger', 'Burgers'],
+  ['indian', 'Indiaas'], ['chinese', 'Chinees'], ['thai', 'Thais'], ['mexican', 'Mexicaans'],
+  ['fast_food', 'Fastfood'], ['vegetarian', 'Vegetarisch'],
+];
+const RADII = [[500, '500 m'], [1000, '1 km'], [2000, '2 km']];
+
+let ws = null;
+let state = null;
+let connected = false;
+let retry = 0;
+let pending = null; // message to send once connected
+let dragging = false;
+let renderQueued = false;
+let showReviews = false;
+let locError = false;
+let busy = false;
+
+const saved = {
+  get name() { return localStorage.getItem('ek_name') || ''; },
+  set name(v) { localStorage.setItem('ek_name', v); },
+  get pid() { return localStorage.getItem('ek_pid'); },
+  get code() { return localStorage.getItem('ek_code'); },
+  setSession(code, pid) { localStorage.setItem('ek_code', code); localStorage.setItem('ek_pid', pid); },
+  clear() { localStorage.removeItem('ek_code'); localStorage.removeItem('ek_pid'); },
+};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const price = (l) => (l == null ? '' : l === 0 ? 'Gratis' : '€'.repeat(l));
+const dist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+const walk = (m) => (m == null ? '' : `${Math.max(1, Math.round(m / 80))} min lopen`);
+const photo = (r) => (r.photoName ? `url('/photo?name=${encodeURIComponent(r.photoName)}')` : '');
+
+function toast(msg, info = false) {
+  toastEl.textContent = msg;
+  toastEl.classList.toggle('info', info);
+  toastEl.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { toastEl.hidden = true; }, 4000);
+}
+
+/* ---------- connection ---------- */
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => {
+    connected = true;
+    retry = 0;
+    if (pending) { send(pending); pending = null; }
+    else if (saved.code && saved.pid) send({ type: 'join', code: saved.code, pid: saved.pid, name: saved.name });
+    render();
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'state') {
+      busy = false;
+      toastEl.hidden = true;
+      state = m.state;
+      saved.setSession(state.code, m.pid);
+      history.replaceState(null, '', `?code=${state.code}`);
+      if (state.phase !== 'swiping') showReviews = false;
+      render();
+    } else if (m.type === 'error') {
+      busy = false;
+      if (m.code === 'not_found') { saved.clear(); state = null; history.replaceState(null, '', location.pathname); render(); }
+      toast(m.message);
+    }
+  };
+  ws.onclose = () => {
+    connected = false;
+    render();
+    setTimeout(connect, Math.min(8000, 500 * 2 ** retry++));
+  };
+}
+
+function send(msg) {
+  if (connected && ws.readyState === 1) ws.send(JSON.stringify(msg));
+  else pending = msg;
+}
+
+function render() {
+  if (dragging) { renderQueued = true; return; }
+  renderQueued = false;
+  const phase = state?.phase;
+  if (!state) renderStart();
+  else if (phase === 'lobby') renderLobby();
+  else if (phase === 'swiping') renderSwipe();
+  else if (phase === 'result') renderResult();
+  else if (phase === 'empty') renderEmpty();
+  if (!connected && state) app.insertAdjacentHTML('afterbegin', '<p class="conn">Verbinding herstellen…</p>');
+}
+
+/* ---------- start ---------- */
+function renderStart() {
+  const urlCode = new URLSearchParams(location.search).get('code') || '';
+  app.innerHTML = `
+    <h1 class="brand">Waar eten we?<small>Allebei swipen, de app kiest. Klaar in een paar minuten.</small></h1>
+    <div>
+      <label for="name">Je naam</label>
+      <input id="name" type="text" autocomplete="given-name" maxlength="30" value="${esc(saved.name)}" placeholder="Bijvoorbeeld Sanne">
+    </div>
+    ${urlCode ? `
+      <p>Je bent uitgenodigd voor etentje <strong>${esc(urlCode.toUpperCase())}</strong>.</p>
+      <button class="btn" id="join">Meedoen</button>
+      <button class="btn secondary" id="new">Zelf een nieuw etentje starten</button>
+    ` : `
+      <button class="btn" id="new">Nieuw etentje starten</button>
+      ${locError ? '<p class="muted">Je locatie is nodig om restaurants in de buurt te zoeken. Sta locatie toe in je browser en probeer het opnieuw.</p>' : ''}
+      <p class="or">of doe mee met een code</p>
+      <div class="row">
+        <input id="code" class="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" aria-label="Code van het etentje">
+      </div>
+      <button class="btn secondary" id="join">Meedoen</button>
+    `}
+  `;
+  const nameEl = app.querySelector('#name');
+  const name = () => { const n = nameEl.value.trim(); if (!n) { toast('Vul eerst je naam in.'); nameEl.focus(); } else saved.name = n; return n; };
+  app.querySelector('#new').onclick = () => {
+    if (!name() || busy) return;
+    if (!navigator.geolocation) return toast('Deze browser kan je locatie niet bepalen.');
+    busy = true;
+    toast('Locatie bepalen…', true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { locError = false; send({ type: 'create', name: saved.name, lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+      () => { busy = false; locError = true; toastEl.hidden = true; renderStart(); toast('Locatie niet beschikbaar. Sta locatie toe en probeer opnieuw.'); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  };
+  app.querySelector('#join').onclick = () => {
+    if (!name()) return;
+    const code = (urlCode || app.querySelector('#code').value).trim().toUpperCase();
+    if (code.length !== 4) return toast('Een code heeft 4 letters.');
+    saved.clear();
+    send({ type: 'join', code, name: saved.name });
+  };
+}
+
+/* ---------- lobby ---------- */
+function renderLobby() {
+  const s = state;
+  const link = `${location.origin}/?code=${s.code}`;
+  const others = s.participants.length;
+  const f = s.filters;
+  app.innerHTML = `
+    <div class="codebox">
+      <p>Code van jullie etentje</p>
+      <div class="big">${s.code}</div>
+      <button class="btn secondary" id="share">Uitnodiging delen</button>
+    </div>
+    <div>
+      <p style="font-weight:600;margin-bottom:8px">Wie doet er mee</p>
+      <div class="people">
+        ${s.participants.map((p) => `<span class="person">${esc(p.name)}${p.id === s.you ? ' (jij)' : ''}</span>`).join('')}
+        ${others < 2 ? '<span class="person waiting">wacht op de ander…</span>' : ''}
+      </div>
+    </div>
+    ${s.isHost ? `
+      <fieldset><legend>Hoe ver wil je lopen?</legend>
+        <div class="seg">${RADII.map(([v, l]) => `<button data-radius="${v}" aria-pressed="${f.radius === v}">${l}</button>`).join('')}</div>
+      </fieldset>
+      <fieldset><legend>Maximaal budget</legend>
+        <div class="seg">${[1, 2, 3, 4].map((v) => `<button data-price="${v}" aria-pressed="${f.maxPrice === v}">${'€'.repeat(v)}</button>`).join('')}</div>
+      </fieldset>
+      <div class="toggle"><span style="font-weight:600">Alleen nu open</span><button id="open" aria-pressed="${f.openNow}" aria-label="Alleen nu open"></button></div>
+    ` : `
+      <p class="filters-readonly">Binnen ${RADII.find(([v]) => v === f.radius)?.[1]}, tot ${'€'.repeat(f.maxPrice)}${f.openNow ? ', alleen nu open' : ''}.<br><span class="muted">${esc(s.participants[0]?.name)} stelt dit in.</span></p>
+    `}
+    <fieldset><legend>Waar heb jij geen zin in?</legend>
+      <div class="chips">${CUISINES.map(([k, l]) => `<button class="chip" data-cuisine="${k}" aria-pressed="${s.myExclude.includes(k)}">${l}</button>`).join('')}</div>
+    </fieldset>
+    <div class="grow"></div>
+    ${s.isHost
+      ? `<button class="btn" id="start" ${others < 2 || busy ? 'disabled' : ''}>${busy ? 'Restaurants zoeken…' : others < 2 ? 'Wacht tot de ander meedoet' : 'Restaurants zoeken'}</button>`
+      : `<p class="note">${esc(s.participants[0]?.name)} start de ronde als jullie er klaar voor zijn.</p>`}
+  `;
+  app.querySelector('#share').onclick = async () => {
+    const text = `Doe mee met ons etentje in Eetkeuze, code ${s.code}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Eetkeuze', text, url: link }); } catch { /* cancelled */ } }
+    else { await navigator.clipboard?.writeText(link); toast('Link gekopieerd.', true); }
+  };
+  app.querySelectorAll('[data-radius]').forEach((b) => { b.onclick = () => send({ type: 'filters', filters: { radius: +b.dataset.radius } }); });
+  app.querySelectorAll('[data-price]').forEach((b) => { b.onclick = () => send({ type: 'filters', filters: { maxPrice: +b.dataset.price } }); });
+  const open = app.querySelector('#open');
+  if (open) open.onclick = () => send({ type: 'filters', filters: { openNow: !f.openNow } });
+  app.querySelectorAll('[data-cuisine]').forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.cuisine;
+      const list = s.myExclude.includes(k) ? s.myExclude.filter((x) => x !== k) : [...s.myExclude, k];
+      send({ type: 'exclude', list });
+    };
+  });
+  const start = app.querySelector('#start');
+  if (start) start.onclick = () => { busy = true; send({ type: 'start' }); renderLobby(); };
+}
+
+/* ---------- swipe ---------- */
+function renderSwipe() {
+  const s = state;
+  const todo = s.restaurants.filter((r) => typeof s.myVotes[r.id] !== 'boolean');
+  const done = s.restaurants.length - todo.length;
+  if (!todo.length) return renderWaiting();
+  const r = todo[0];
+  app.innerHTML = `
+    <div class="top">
+      <h2>${s.roundType === 'retry' ? 'Tweede ronde' : 'Zin in?'}</h2>
+      <span class="muted">${done + 1} van ${s.restaurants.length}</span>
+    </div>
+    <div class="progress"><i style="width:${(done / s.restaurants.length) * 100}%"></i></div>
+    ${s.roundType === 'retry' ? '<p class="muted">Geen match. Dit zijn de restaurants waar één van jullie ja op zei.</p>' : ''}
+    <div class="stack">
+      <article class="card" id="card" aria-label="${esc(r.name)}">
+        <div class="photo" style="background-image:${photo(r)}">
+          ${r.photoName ? '' : '<div class="nophoto" aria-hidden="true">🍽</div>'}
+          <span class="stamp yes">JA</span><span class="stamp no">NEE</span>
+        </div>
+        <div class="body">
+          <h2>${esc(r.name)}</h2>
+          <p class="cuisine">${esc(r.cuisine)}</p>
+          <p class="facts">
+            ${r.rating != null ? `<span><span class="star">★</span> ${String(r.rating).replace('.', ',')} <span class="muted" style="color:#6B5873">(${r.ratingCount})</span></span>` : '<span>Nog geen beoordeling</span>'}
+            ${price(r.priceLevel) ? `<span>${price(r.priceLevel)}</span>` : ''}
+            ${r.distanceM != null ? `<span>${dist(r.distanceM)} · ${walk(r.distanceM)}</span>` : ''}
+            ${r.openNow === false ? '<span class="closed">Nu gesloten</span>' : ''}
+          </p>
+          ${r.reviews?.length ? '<button class="reviews-btn" id="rev">Lees reviews</button>' : ''}
+        </div>
+        ${showReviews ? `
+          <div class="reviews">
+            <h2>${esc(r.name)}</h2>
+            ${r.reviews.map((v) => `<blockquote>${esc(v.text)}<cite>${esc(v.author)}${v.rating ? `, ${v.rating}★` : ''}</cite></blockquote>`).join('')}
+            <button class="btn" id="revclose">Terug naar de kaart</button>
+          </div>` : ''}
+      </article>
+    </div>
+    <div class="vote">
+      <button class="no" id="no" aria-label="Nee, geen zin">✕</button>
+      <button class="yes" id="yes" aria-label="Ja, lijkt me lekker">♥</button>
+    </div>
+  `;
+  const vote = (yes) => {
+    showReviews = false;
+    state.myVotes = { ...state.myVotes, [r.id]: yes };
+    send({ type: 'vote', rid: r.id, yes });
+    render();
+  };
+  app.querySelector('#yes').onclick = () => vote(true);
+  app.querySelector('#no').onclick = () => vote(false);
+  const rev = app.querySelector('#rev');
+  if (rev) rev.onclick = () => { showReviews = true; renderSwipe(); };
+  const close = app.querySelector('#revclose');
+  if (close) close.onclick = () => { showReviews = false; renderSwipe(); };
+  if (!showReviews) enableDrag(app.querySelector('#card'), vote);
+}
+
+function enableDrag(card, vote) {
+  const yes = card.querySelector('.stamp.yes');
+  const no = card.querySelector('.stamp.no');
+  let x0 = null, dx = 0;
+  card.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    x0 = e.clientX; dx = 0; dragging = true;
+    card.setPointerCapture(e.pointerId);
+    card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', (e) => {
+    if (x0 == null) return;
+    dx = e.clientX - x0;
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    yes.style.opacity = Math.max(0, Math.min(1, dx / 90));
+    no.style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  });
+  const end = () => {
+    if (x0 == null) return;
+    x0 = null;
+    dragging = false;
+    card.style.transition = 'transform .25s ease';
+    if (Math.abs(dx) > 100) {
+      card.style.transform = `translateX(${Math.sign(dx) * 600}px) rotate(${dx / 8}deg)`;
+      setTimeout(() => vote(dx > 0), 180);
+    } else {
+      card.style.transform = '';
+      yes.style.opacity = 0; no.style.opacity = 0;
+      if (renderQueued) render();
+    }
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+function renderWaiting() {
+  const s = state;
+  const others = s.participants.filter((p) => p.id !== s.you);
+  const total = s.restaurants.length;
+  app.innerHTML = `
+    <div class="center">
+      <div class="pulse" aria-hidden="true"></div>
+      <h2>Klaar met swipen</h2>
+      ${others.map((p) => `<p class="muted">${esc(p.name)}: ${Math.min(p.votedCount, total)} van ${total}</p>`).join('')}
+      <p>Zodra iedereen klaar is, kiest de app.</p>
+    </div>
+  `;
+}
+
+/* ---------- result ---------- */
+function renderResult() {
+  const s = state;
+  const w = s.winner;
+  if (!w) return renderEmpty();
+  app.innerHTML = `
+    <p class="reveal-label">${s.matchCount > 1 ? `${s.matchCount} matches. De app koos:` : 'Jullie match:'}</p>
+    <article class="winner">
+      <div class="photo" style="background-image:${photo(w)}">${w.photoName ? '' : '<div class="nophoto" aria-hidden="true">🍽</div>'}</div>
+      <div class="body">
+        <h1>${esc(w.name)}</h1>
+        <p class="cuisine" style="color:#6B5873">${esc(w.cuisine)}</p>
+        <p class="facts">
+          ${w.rating != null ? `<span><span class="star">★</span> ${String(w.rating).replace('.', ',')}</span>` : ''}
+          ${price(w.priceLevel) ? `<span>${price(w.priceLevel)}</span>` : ''}
+          ${w.distanceM != null ? `<span>${walk(w.distanceM)}</span>` : ''}
+        </p>
+        <p style="margin-top:6px;color:#6B5873">${esc(w.address)}</p>
+      </div>
+    </article>
+    <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Route openen</a>
+    ${s.vetoUsed
+      ? '<p class="note">Je hebt je veto gebruikt.</p>'
+      : `<button class="btn secondary" id="veto">${s.matchCount > 1 ? 'Veto: kies een andere match' : 'Veto: zoek andere restaurants'}</button>`}
+    <button class="btn secondary" id="again">Nieuwe ronde met andere restaurants</button>
+  `;
+  const veto = app.querySelector('#veto');
+  if (veto) veto.onclick = () => {
+    if (s.matchCount > 1) send({ type: 'veto' });
+    else send({ type: 'again' });
+  };
+  app.querySelector('#again').onclick = () => send({ type: 'again' });
+}
+
+function renderEmpty() {
+  const s = state;
+  app.innerHTML = `
+    <div class="center">
+      <h2>Geen restaurants gevonden</h2>
+      <p class="muted">Niets in de buurt dat bij jullie filters past, of jullie hebben alles al gezien.</p>
+      ${s.isHost
+        ? '<button class="btn" id="lobby">Filters aanpassen</button>'
+        : `<p>${esc(s.participants[0]?.name)} kan de filters ruimer zetten.</p>`}
+    </div>
+  `;
+  const b = app.querySelector('#lobby');
+  if (b) b.onclick = () => send({ type: 'lobby' });
+}
+
+render();
+connect();
