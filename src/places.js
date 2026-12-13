@@ -28,6 +28,10 @@ export function normalizePlace(p, origin) {
     types: p.types ?? [],
     openNow: p.currentOpeningHours?.openNow ?? null,
     servesFood: servesFood(p),
+    priceRange: priceRange(p.priceRange),
+    website: /^https?:\/\//i.test(p.websiteUri ?? '') ? p.websiteUri : null,
+    summary: p.editorialSummary?.text ?? null,
+    features: FEATURES.filter(([f]) => p[f] === true).map(([, label]) => label),
     address: p.formattedAddress ?? '',
     photoName: p.photos?.[0]?.name ?? null,
     mapsUrl: p.googleMapsUri ?? null,
@@ -37,6 +41,19 @@ export function normalizePlace(p, origin) {
       text: r.text?.text ?? r.originalText?.text ?? '',
     })),
   };
+}
+
+const FEATURES = [
+  ['servesVegetarianFood', 'Vegetarisch'], ['servesBeer', 'Bier'], ['servesWine', 'Wijn'], ['servesCocktails', 'Cocktails'],
+  ['servesDessert', 'Dessert'], ['servesCoffee', 'Koffie'], ['outdoorSeating', 'Terras'], ['goodForChildren', 'Kindvriendelijk'],
+  ['reservable', 'Reserveren mogelijk'],
+];
+
+function priceRange(pr) {
+  const from = Number(pr?.startPrice?.units);
+  if (!Number.isFinite(from)) return null;
+  const to = Number(pr.endPrice?.units);
+  return { from, to: Number.isFinite(to) ? to : null, currency: pr.startPrice.currencyCode ?? 'EUR' };
 }
 
 function servesFood(p) {
@@ -61,7 +78,9 @@ export function selectTop(restaurants, { maxPrice = 4, excludeCuisines = [], exc
 const FIELDS = [
   'id', 'displayName', 'rating', 'userRatingCount', 'priceLevel', 'location', 'photos', 'reviews',
   'types', 'currentOpeningHours', 'googleMapsUri', 'primaryTypeDisplayName', 'formattedAddress',
-  'servesLunch', 'servesDinner', 'servesBrunch',
+  'servesLunch', 'servesDinner', 'servesBrunch', 'priceRange', 'websiteUri', 'editorialSummary',
+  'servesVegetarianFood', 'servesBeer', 'servesWine', 'servesCocktails', 'servesDessert', 'servesCoffee',
+  'outdoorSeating', 'goodForChildren', 'reservable',
 ].map((f) => 'places.' + f).join(',');
 
 export async function searchNearby({ lat, lng, radius, openNow = false, includedTypes = ['restaurant'] }, { apiKey, fetchFn = fetch }) {

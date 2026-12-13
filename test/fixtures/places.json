@@ -43,7 +43,24 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Huiselijke Hollandse keuken met stamppot en een wisselend dagmenu."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesBeer": true,
+   "servesDessert": true,
+   "goodForChildren": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx1",
@@ -88,7 +105,24 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Familiezaak met verse pasta en een kleine, goede wijnkaart."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesWine": true,
+   "servesDessert": true,
+   "reservable": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx2",
@@ -133,7 +167,22 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Napolitaanse pizza uit de houtoven, snel en betaalbaar."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "10"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    }
+   },
+   "servesBeer": true,
+   "goodForChildren": true
   },
   {
    "id": "fx3",
@@ -179,7 +228,23 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Sushi en kleine Japanse gerechten aan de bar."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "50"
+    }
+   },
+   "servesWine": true,
+   "reservable": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx4",
@@ -224,7 +289,23 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Smash burgers, dikke frieten en milkshakes."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "10"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    }
+   },
+   "servesBeer": true,
+   "servesDessert": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx5",
@@ -269,7 +350,23 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Curry’s uit Noord-India met huisgemaakte naan."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesVegetarianFood": true,
+   "servesBeer": true,
+   "reservable": true
   },
   {
    "id": "fx6",
@@ -314,7 +411,23 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Taco’s en margarita’s in een vrolijke huiskamer."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesCocktails": true,
+   "servesVegetarianFood": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx7",
@@ -359,7 +472,24 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Plantaardige seizoenskeuken met veel groenten van dichtbij."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesVegetarianFood": true,
+   "servesWine": true,
+   "servesCoffee": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx8",
@@ -404,7 +534,23 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Klassieke Franse bistro met steak frites en crème brûlée."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "40"
+    }
+   },
+   "servesWine": true,
+   "servesDessert": true,
+   "reservable": true
   },
   {
    "id": "fx9",
@@ -449,7 +595,23 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Kantonese gerechten om te delen."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesBeer": true,
+   "goodForChildren": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx10",
@@ -494,7 +656,24 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Griekse meze, souvlaki en een zonnig terras."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesWine": true,
+   "outdoorSeating": true,
+   "reservable": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx11",
@@ -539,7 +718,22 @@
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Thaise curry’s en wokgerechten, pittig als je wilt."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesVegetarianFood": true,
+   "servesBeer": true
   },
   {
    "id": "fx12",
@@ -586,7 +780,24 @@
       "text": "Grote bierkaart en eerlijke borden eten."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Bruin café met stoofvlees, croques en een grote bierkaart."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesBeer": true,
+   "outdoorSeating": true,
+   "goodForChildren": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx13",
@@ -632,7 +843,24 @@
       "text": "Grote bierkaart en eerlijke borden eten."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Bierhuis met 200 bieren en Belgische klassiekers op de kaart."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesBeer": true,
+   "servesWine": true,
+   "outdoorSeating": true,
+   "websiteUri": "https://www.example.com/"
   }
  ]
 }

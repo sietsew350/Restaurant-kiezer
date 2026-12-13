@@ -150,6 +150,14 @@ legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
 .pill.closed { background: var(--tomato); color: var(--linen); }
 .reviews-btn { background: none; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; padding: 12px 0 0; font-weight: 600; }
 .reviews { position: absolute; inset: 0; z-index: 3; background: var(--linen); padding: 20px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.summary { margin-top: 8px; color: var(--plum); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.reviews .summary, .reviews p { -webkit-line-clamp: unset; }
+.reviews h3 { margin: 6px 0 0; font-size: 20px; }
+.features { display: flex; flex-wrap: wrap; gap: 6px; }
+.features span { padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--linen-2); font-size: 14px; font-weight: 600; }
+.links { display: flex; flex-direction: column; gap: 10px; }
+.links .btn { font-size: 16px; padding: 13px; }
+.links .btn.secondary, .reviews .btn.secondary { color: var(--plum); border-color: var(--linen-2); }
 .reviews blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--candle); }
 .reviews cite { display: block; font-style: normal; color: var(--ink-soft); font-size: 14px; margin-top: 4px; }
 .vote { display: flex; justify-content: center; gap: 32px; }
@@ -243,6 +251,10 @@ function normalizePlace(p, origin) {
     types: p.types ?? [],
     openNow: p.currentOpeningHours?.openNow ?? null,
     servesFood: servesFood(p),
+    priceRange: priceRange(p.priceRange),
+    website: /^https?:\/\//i.test(p.websiteUri ?? '') ? p.websiteUri : null,
+    summary: p.editorialSummary?.text ?? null,
+    features: FEATURES.filter(([f]) => p[f] === true).map(([, label]) => label),
     address: p.formattedAddress ?? '',
     photoName: p.photos?.[0]?.name ?? null,
     mapsUrl: p.googleMapsUri ?? null,
@@ -252,6 +264,19 @@ function normalizePlace(p, origin) {
       text: r.text?.text ?? r.originalText?.text ?? '',
     })),
   };
+}
+
+const FEATURES = [
+  ['servesVegetarianFood', 'Vegetarisch'], ['servesBeer', 'Bier'], ['servesWine', 'Wijn'], ['servesCocktails', 'Cocktails'],
+  ['servesDessert', 'Dessert'], ['servesCoffee', 'Koffie'], ['outdoorSeating', 'Terras'], ['goodForChildren', 'Kindvriendelijk'],
+  ['reservable', 'Reserveren mogelijk'],
+];
+
+function priceRange(pr) {
+  const from = Number(pr?.startPrice?.units);
+  if (!Number.isFinite(from)) return null;
+  const to = Number(pr.endPrice?.units);
+  return { from, to: Number.isFinite(to) ? to : null, currency: pr.startPrice.currencyCode ?? 'EUR' };
 }
 
 function servesFood(p) {
@@ -276,7 +301,9 @@ function selectTop(restaurants, { maxPrice = 4, excludeCuisines = [], excludeIds
 const FIELDS = [
   'id', 'displayName', 'rating', 'userRatingCount', 'priceLevel', 'location', 'photos', 'reviews',
   'types', 'currentOpeningHours', 'googleMapsUri', 'primaryTypeDisplayName', 'formattedAddress',
-  'servesLunch', 'servesDinner', 'servesBrunch',
+  'servesLunch', 'servesDinner', 'servesBrunch', 'priceRange', 'websiteUri', 'editorialSummary',
+  'servesVegetarianFood', 'servesBeer', 'servesWine', 'servesCocktails', 'servesDessert', 'servesCoffee',
+  'outdoorSeating', 'goodForChildren', 'reservable',
 ].map((f) => 'places.' + f).join(',');
 
 async function searchNearby({ lat, lng, radius, openNow = false, includedTypes = ['restaurant'] }, { apiKey, fetchFn = fetch }) {
@@ -557,7 +584,24 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Huiselijke Hollandse keuken met stamppot en een wisselend dagmenu."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesBeer": true,
+   "servesDessert": true,
+   "goodForChildren": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx1",
@@ -602,7 +646,24 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Familiezaak met verse pasta en een kleine, goede wijnkaart."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesWine": true,
+   "servesDessert": true,
+   "reservable": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx2",
@@ -647,7 +708,22 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Napolitaanse pizza uit de houtoven, snel en betaalbaar."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "10"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    }
+   },
+   "servesBeer": true,
+   "goodForChildren": true
   },
   {
    "id": "fx3",
@@ -693,7 +769,23 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Sushi en kleine Japanse gerechten aan de bar."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "50"
+    }
+   },
+   "servesWine": true,
+   "reservable": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx4",
@@ -738,7 +830,23 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Smash burgers, dikke frieten en milkshakes."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "10"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    }
+   },
+   "servesBeer": true,
+   "servesDessert": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx5",
@@ -783,7 +891,23 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Curry’s uit Noord-India met huisgemaakte naan."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesVegetarianFood": true,
+   "servesBeer": true,
+   "reservable": true
   },
   {
    "id": "fx6",
@@ -828,7 +952,23 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Taco’s en margarita’s in een vrolijke huiskamer."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesCocktails": true,
+   "servesVegetarianFood": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx7",
@@ -873,7 +1013,24 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Plantaardige seizoenskeuken met veel groenten van dichtbij."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesVegetarianFood": true,
+   "servesWine": true,
+   "servesCoffee": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx8",
@@ -918,7 +1075,23 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Klassieke Franse bistro met steak frites en crème brûlée."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "40"
+    }
+   },
+   "servesWine": true,
+   "servesDessert": true,
+   "reservable": true
   },
   {
    "id": "fx9",
@@ -963,7 +1136,23 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Kantonese gerechten om te delen."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesBeer": true,
+   "goodForChildren": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx10",
@@ -1008,7 +1197,24 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Griekse meze, souvlaki en een zonnig terras."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesWine": true,
+   "outdoorSeating": true,
+   "reservable": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx11",
@@ -1053,7 +1259,22 @@ const FIXTURE = {
       "text": "Goede prijs-kwaliteit, wel druk in het weekend."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Thaise curry’s en wokgerechten, pittig als je wilt."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesVegetarianFood": true,
+   "servesBeer": true
   },
   {
    "id": "fx12",
@@ -1100,7 +1321,24 @@ const FIXTURE = {
       "text": "Grote bierkaart en eerlijke borden eten."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Bruin café met stoofvlees, croques en een grote bierkaart."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "15"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "25"
+    }
+   },
+   "servesBeer": true,
+   "outdoorSeating": true,
+   "goodForChildren": true,
+   "websiteUri": "https://www.example.com/"
   },
   {
    "id": "fx13",
@@ -1146,7 +1384,24 @@ const FIXTURE = {
       "text": "Grote bierkaart en eerlijke borden eten."
      }
     }
-   ]
+   ],
+   "editorialSummary": {
+    "text": "Bierhuis met 200 bieren en Belgische klassiekers op de kaart."
+   },
+   "priceRange": {
+    "startPrice": {
+     "currencyCode": "EUR",
+     "units": "20"
+    },
+    "endPrice": {
+     "currencyCode": "EUR",
+     "units": "30"
+    }
+   },
+   "servesBeer": true,
+   "servesWine": true,
+   "outdoorSeating": true,
+   "websiteUri": "https://www.example.com/"
   }
  ]
 };
@@ -1357,6 +1612,12 @@ const saved = {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = (l) => (l == null ? '' : l === 0 ? 'Gratis' : '€'.repeat(l));
 const dist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+const priceText = (r) => {
+  const p = r.priceRange;
+  if (!p) return price(r.priceLevel);
+  const c = p.currency === 'EUR' ? '€' : `${p.currency} `;
+  return p.to ? `${c}${p.from}–${p.to} p.p.` : `vanaf ${c}${p.from} p.p.`;
+};
 const walk = (m) => (m == null ? '' : `${Math.max(1, Math.round(m / 80))} min lopen`);
 const photo = (r) => (r.photoName ? `url('/photo?name=${encodeURIComponent(r.photoName)}')` : '');
 // Photo when Google has one, otherwise an illustration of the kitchen on its own colour.
@@ -1369,7 +1630,7 @@ const WALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4"
 function facts(r, withCount = true) {
   return `<p class="facts">
     ${r.rating != null ? `<span class="pill rating">★ ${String(r.rating).replace('.', ',')}${withCount ? ` <small>${r.ratingCount}</small>` : ''}</span>` : '<span class="pill">Nog geen beoordeling</span>'}
-    ${price(r.priceLevel) ? `<span class="pill">${price(r.priceLevel)}</span>` : ''}
+    ${priceText(r) ? `<span class="pill">${esc(priceText(r))}</span>` : ''}
     ${r.distanceM != null ? `<span class="pill">${WALK}${walk(r.distanceM)}</span>` : ''}
     ${r.openNow === false ? '<span class="pill closed">Nu gesloten</span>' : ''}
   </p>`;
@@ -1561,15 +1822,11 @@ function renderSwipe() {
         <div class="body">
           <h2>${esc(r.name)}</h2>
           <p class="cuisine">${esc(r.cuisine)}${r.distanceM != null ? `, ${dist(r.distanceM)}` : ''}</p>
+          ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : ''}
           ${facts(r)}
-          ${r.reviews?.length ? `<button class="reviews-btn" id="rev">Lees ${r.reviews.length} reviews</button>` : ''}
+          <button class="reviews-btn" id="rev">Menu, info${r.reviews?.length ? ' en reviews' : ''}</button>
         </div>
-        ${showReviews ? `
-          <div class="reviews">
-            <h2>${esc(r.name)}</h2>
-            ${r.reviews.map((v) => `<blockquote>${esc(v.text)}<cite>${esc(v.author)}${v.rating ? `, ${v.rating}★` : ''}</cite></blockquote>`).join('')}
-            <button class="btn" id="revclose">Terug naar de kaart</button>
-          </div>` : ''}
+        ${showReviews ? `<div class="reviews">${infoPanel(r)}<button class="btn" id="revclose">Terug naar de kaart</button></div>` : ''}
       </article>
     </div>
     <div class="vote">
@@ -1590,6 +1847,23 @@ function renderSwipe() {
   const close = app.querySelector('#revclose');
   if (close) close.onclick = () => { showReviews = false; renderSwipe(); };
   if (!showReviews) enableDrag(app.querySelector('#card'), vote);
+}
+
+function links(r) {
+  return `<div class="links">
+    ${r.website ? `<a class="btn" href="${esc(r.website)}" target="_blank" rel="noopener">Menukaart en website</a>` : ''}
+    ${r.mapsUrl ? `<a class="btn secondary" href="${esc(r.mapsUrl)}" target="_blank" rel="noopener">Foto's en menu op Google Maps</a>` : ''}
+  </div>`;
+}
+
+function infoPanel(r) {
+  return `
+    <h2>${esc(r.name)}</h2>
+    ${r.summary ? `<p>${esc(r.summary)}</p>` : ''}
+    ${facts(r)}
+    ${r.features?.length ? `<p class="features">${r.features.map((f) => `<span>${esc(f)}</span>`).join('')}</p>` : ''}
+    ${links(r)}
+    ${r.reviews?.length ? `<h3>Reviews</h3>${r.reviews.map((v) => `<blockquote>${esc(v.text)}<cite>${esc(v.author)}${v.rating ? `, ${v.rating}★` : ''}</cite></blockquote>`).join('')}` : ''}`;
 }
 
 function enableDrag(card, vote) {
@@ -1656,11 +1930,13 @@ function renderResult() {
       <div class="body">
         <h1>${esc(w.name)}</h1>
         <p class="cuisine">${esc(w.cuisine)}</p>
+        ${w.summary ? `<p class="summary">${esc(w.summary)}</p>` : ''}
         ${facts(w, false)}
         <p class="address">${esc(w.address)}</p>
       </div>
     </article>
     <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener">Route openen</a>
+    ${w.website ? `<a class="btn secondary" href="${esc(w.website)}" target="_blank" rel="noopener">Menukaart en website</a>` : ''}
     <div class="row">
       ${s.vetoUsed
         ? '<p class="note">Je hebt je veto gebruikt.</p>'

@@ -36,6 +36,12 @@ const saved = {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = (l) => (l == null ? '' : l === 0 ? 'Gratis' : '€'.repeat(l));
 const dist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+const priceText = (r) => {
+  const p = r.priceRange;
+  if (!p) return price(r.priceLevel);
+  const c = p.currency === 'EUR' ? '€' : `${p.currency} `;
+  return p.to ? `${c}${p.from}–${p.to} p.p.` : `vanaf ${c}${p.from} p.p.`;
+};
 const walk = (m) => (m == null ? '' : `${Math.max(1, Math.round(m / 80))} min lopen`);
 const photo = (r) => (r.photoName ? `url('/photo?name=${encodeURIComponent(r.photoName)}')` : '');
 // Photo when Google has one, otherwise an illustration of the kitchen on its own colour.
@@ -48,7 +54,7 @@ const WALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4"
 function facts(r, withCount = true) {
   return `<p class="facts">
     ${r.rating != null ? `<span class="pill rating">★ ${String(r.rating).replace('.', ',')}${withCount ? ` <small>${r.ratingCount}</small>` : ''}</span>` : '<span class="pill">Nog geen beoordeling</span>'}
-    ${price(r.priceLevel) ? `<span class="pill">${price(r.priceLevel)}</span>` : ''}
+    ${priceText(r) ? `<span class="pill">${esc(priceText(r))}</span>` : ''}
     ${r.distanceM != null ? `<span class="pill">${WALK}${walk(r.distanceM)}</span>` : ''}
     ${r.openNow === false ? '<span class="pill closed">Nu gesloten</span>' : ''}
   </p>`;
@@ -241,15 +247,11 @@ function renderSwipe() {
         <div class="body">
           <h2>${esc(r.name)}</h2>
           <p class="cuisine">${esc(r.cuisine)}${r.distanceM != null ? `, ${dist(r.distanceM)}` : ''}</p>
+          ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : ''}
           ${facts(r)}
-          ${r.reviews?.length ? `<button class="reviews-btn" id="rev">Lees ${r.reviews.length} reviews</button>` : ''}
+          <button class="reviews-btn" id="rev">Menu, info${r.reviews?.length ? ' en reviews' : ''}</button>
         </div>
-        ${showReviews ? `
-          <div class="reviews">
-            <h2>${esc(r.name)}</h2>
-            ${r.reviews.map((v) => `<blockquote>${esc(v.text)}<cite>${esc(v.author)}${v.rating ? `, ${v.rating}★` : ''}</cite></blockquote>`).join('')}
-            <button class="btn" id="revclose">Terug naar de kaart</button>
-          </div>` : ''}
+        ${showReviews ? `<div class="reviews">${infoPanel(r)}<button class="btn" id="revclose">Terug naar de kaart</button></div>` : ''}
       </article>
     </div>
     <div class="vote">
@@ -270,6 +272,23 @@ function renderSwipe() {
   const close = app.querySelector('#revclose');
   if (close) close.onclick = () => { showReviews = false; renderSwipe(); };
   if (!showReviews) enableDrag(app.querySelector('#card'), vote);
+}
+
+function links(r) {
+  return `<div class="links">
+    ${r.website ? `<a class="btn" href="${esc(r.website)}" target="_blank" rel="noopener">Menukaart en website</a>` : ''}
+    ${r.mapsUrl ? `<a class="btn secondary" href="${esc(r.mapsUrl)}" target="_blank" rel="noopener">Foto's en menu op Google Maps</a>` : ''}
+  </div>`;
+}
+
+function infoPanel(r) {
+  return `
+    <h2>${esc(r.name)}</h2>
+    ${r.summary ? `<p>${esc(r.summary)}</p>` : ''}
+    ${facts(r)}
+    ${r.features?.length ? `<p class="features">${r.features.map((f) => `<span>${esc(f)}</span>`).join('')}</p>` : ''}
+    ${links(r)}
+    ${r.reviews?.length ? `<h3>Reviews</h3>${r.reviews.map((v) => `<blockquote>${esc(v.text)}<cite>${esc(v.author)}${v.rating ? `, ${v.rating}★` : ''}</cite></blockquote>`).join('')}` : ''}`;
 }
 
 function enableDrag(card, vote) {
@@ -336,11 +355,13 @@ function renderResult() {
       <div class="body">
         <h1>${esc(w.name)}</h1>
         <p class="cuisine">${esc(w.cuisine)}</p>
+        ${w.summary ? `<p class="summary">${esc(w.summary)}</p>` : ''}
         ${facts(w, false)}
         <p class="address">${esc(w.address)}</p>
       </div>
     </article>
     <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener">Route openen</a>
+    ${w.website ? `<a class="btn secondary" href="${esc(w.website)}" target="_blank" rel="noopener">Menukaart en website</a>` : ''}
     <div class="row">
       ${s.vetoUsed
         ? '<p class="note">Je hebt je veto gebruikt.</p>'

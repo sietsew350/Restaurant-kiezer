@@ -99,3 +99,32 @@ test('artKey maps bars and pubs to beer, cafes to croissant', () => {
   assert.equal(artKey(['cafe']), 'croissant');
   assert.equal(artKey(['restaurant']), 'plate');
 });
+
+test('normalizePlace reads price range, website, summary and features', () => {
+  const r = normalizePlace({
+    id: 'p',
+    priceRange: { startPrice: { currencyCode: 'EUR', units: '20' }, endPrice: { currencyCode: 'EUR', units: '30' } },
+    websiteUri: 'https://voorbeeld.be',
+    editorialSummary: { text: 'Gezellig eetcafé met Belgische klassiekers.' },
+    servesVegetarianFood: true, servesBeer: true, servesWine: false, servesCocktails: true,
+    servesDessert: true, servesCoffee: false, outdoorSeating: true, goodForChildren: true, reservable: true,
+  }, origin);
+  assert.deepEqual(r.priceRange, { from: 20, to: 30, currency: 'EUR' });
+  assert.equal(r.website, 'https://voorbeeld.be');
+  assert.equal(r.summary, 'Gezellig eetcafé met Belgische klassiekers.');
+  assert.deepEqual(r.features, ['Vegetarisch', 'Bier', 'Cocktails', 'Dessert', 'Terras', 'Kindvriendelijk', 'Reserveren mogelijk']);
+});
+
+test('normalizePlace price range without end and missing extras', () => {
+  const r = normalizePlace({ id: 'p', priceRange: { startPrice: { currencyCode: 'EUR', units: '40' } } }, origin);
+  assert.deepEqual(r.priceRange, { from: 40, to: null, currency: 'EUR' });
+  const e = normalizePlace({ id: 'q' }, origin);
+  assert.equal(e.priceRange, null);
+  assert.equal(e.website, null);
+  assert.equal(e.summary, null);
+  assert.deepEqual(e.features, []);
+});
+
+test('normalizePlace ignores non-http websites', () => {
+  assert.equal(normalizePlace({ id: 'x', websiteUri: 'javascript:alert(1)' }, origin).website, null);
+});

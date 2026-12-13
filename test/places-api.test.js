@@ -86,3 +86,12 @@ test('searchFood merges restaurants with bars/pubs/cafes that serve food', async
   assert.deepEqual(calls, [['restaurant'], ['bar', 'pub', 'cafe', 'wine_bar']]);
   assert.deepEqual(r.map((x) => x.id).sort(), ['both', 'pubfood', 'r1']);
 });
+
+test('field mask includes price range, website, summary and feature fields', async () => {
+  const calls = [];
+  await searchNearby({ lat: 1, lng: 1, radius: 500 }, { apiKey: 'K', fetchFn: okFetch({}, calls) });
+  const mask = calls[0].init.headers['X-Goog-FieldMask'];
+  for (const f of ['priceRange', 'websiteUri', 'editorialSummary', 'servesVegetarianFood', 'servesBeer', 'servesWine', 'servesCocktails', 'servesDessert', 'servesCoffee', 'outdoorSeating', 'goodForChildren', 'reservable']) {
+    assert.ok(mask.includes('places.' + f), f);
+  }
+});
