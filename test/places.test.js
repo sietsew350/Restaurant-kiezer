@@ -1,0 +1,93 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizePlace, selectTop, distanceM } from '../src/places.js';
+
+const origin = { lat: 52.3676, lng: 4.9041 };
+
+const apiPlace = {
+  id: 'abc',
+  displayName: { text: 'Trattoria Roma' },
+  rating: 4.6,
+  userRatingCount: 812,
+  priceLevel: 'PRICE_LEVEL_MODERATE',
+  currentOpeningHours: { openNow: true },
+  photos: [{ name: 'places/abc/photos/p1' }],
+  googleMapsUri: 'https://maps.google.com/?cid=1',
+  primaryTypeDisplayName: { text: 'Italiaans restaurant' },
+  types: ['italian_restaurant', 'restaurant'],
+  formattedAddress: 'Straat 1, Amsterdam',
+  location: { latitude: 52.3686, longitude: 4.9041 },
+  reviews: [1, 2, 3, 4].map((i) => ({
+    authorAttribution: { displayName: 'R' + i },
+    rating: 5,
+    text: { text: 'Lekker ' + i },
+  })),
+};
+
+test('normalizePlace maps Places API fields', () => {
+  const r = normalizePlace(apiPlace, origin);
+  assert.equal(r.id, 'abc');
+  assert.equal(r.name, 'Trattoria Roma');
+  assert.equal(r.rating, 4.6);
+  assert.equal(r.ratingCount, 812);
+  assert.equal(r.priceLevel, 2);
+  assert.equal(r.openNow, true);
+  assert.equal(r.photoName, 'places/abc/photos/p1');
+  assert.equal(r.mapsUrl, 'https://maps.google.com/?cid=1');
+  assert.equal(r.cuisine, 'Italiaans restaurant');
+  assert.equal(r.address, 'Straat 1, Amsterdam');
+  assert.deepEqual(r.types, ['italian_restaurant', 'restaurant']);
+  assert.ok(r.distanceM > 100 && r.distanceM < 120);
+  assert.equal(r.reviews.length, 3);
+  assert.deepEqual(r.reviews[0], { author: 'R1', rating: 5, text: 'Lekker 1' });
+});
+
+test('normalizePlace tolerates missing fields', () => {
+  const r = normalizePlace({ id: 'x' }, origin);
+  assert.equal(r.name, 'Onbekend');
+  assert.equal(r.rating, null);
+  assert.equal(r.ratingCount, 0);
+  assert.equal(r.priceLevel, null);
+  assert.equal(r.openNow, null);
+  assert.equal(r.photoName, null);
+  assert.equal(r.distanceM, null);
+  assert.deepEqual(r.reviews, []);
+  assert.deepEqual(r.types, []);
+});
+
+test('normalizePlace maps all price levels', () => {
+  const lv = ['PRICE_LEVEL_FREE', 'PRICE_LEVEL_INEXPENSIVE', 'PRICE_LEVEL_MODERATE', 'PRICE_LEVEL_EXPENSIVE', 'PRICE_LEVEL_VERY_EXPENSIVE'];
+  assert.deepEqual(lv.map((p) => normalizePlace({ id: 'x', priceLevel: p }, origin).priceLevel), [0, 1, 2, 3, 4]);
+});
+
+test('distanceM is haversine in whole metres', () => {
+  assert.equal(distanceM({ lat: 0, lng: 0 }, { lat: 0, lng: 0 }), 0);
+  const d = distanceM({ lat: 52.0, lng: 4.0 }, { lat: 52.01, lng: 4.0 });
+  assert.ok(Math.abs(d - 1112) <= 2, String(d));
+  assert.ok(Number.isInteger(d));
+});
+
+const mk = (id, rating, ratingCount, priceLevel = 1, types = ['restaurant']) => ({ id, rating, ratingCount, priceLevel, types });
+
+test('selectTop filters by price, cuisine and ids, sorts by score, limits', () => {
+  const list = [
+    mk('a', 4.0, 10),
+    mk('b', 4.8, 1000),
+    mk('c', 4.9, 2000, 4),
+    mk('d', 4.5, 500, null),
+    mk('e', 4.7, 900, 1, ['pizza_restaurant', 'restaurant']),
+    mk('f', 4.4, 300),
+  ];
+  const top = selectTop(list, { maxPrice: 2, excludeCuisines: ['pizza'], excludeIds: ['f'] }, 2);
+  assert.deepEqual(top.map((r) => r.id), ['b', 'd']);
+});
+
+test('selectTop default limit 10 and empty input', () => {
+  const many = Array.from({ length: 15 }, (_, i) => mk('r' + i, 4, 10 + i));
+  assert.equal(selectTop(many, { maxPrice: 4 }).length, 10);
+  assert.deepEqual(selectTop([], { maxPrice: 4 }), []);
+});
+
+test('selectTop returns fewer than 10 when that is all there is', () => {
+  assert.equal(selectTop([mk('a', 4, 1), mk('b', 3, 1)], { maxPrice: 4 }).length, 2);
+});

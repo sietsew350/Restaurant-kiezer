@@ -1,0 +1,51 @@
+const PRICE = {
+  PRICE_LEVEL_FREE: 0,
+  PRICE_LEVEL_INEXPENSIVE: 1,
+  PRICE_LEVEL_MODERATE: 2,
+  PRICE_LEVEL_EXPENSIVE: 3,
+  PRICE_LEVEL_VERY_EXPENSIVE: 4,
+};
+
+export function distanceM(a, b) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
+
+export function normalizePlace(p, origin) {
+  const loc = p.location;
+  return {
+    id: p.id,
+    name: p.displayName?.text ?? 'Onbekend',
+    rating: p.rating ?? null,
+    ratingCount: p.userRatingCount ?? 0,
+    priceLevel: PRICE[p.priceLevel] ?? null,
+    distanceM: loc ? distanceM(origin, { lat: loc.latitude, lng: loc.longitude }) : null,
+    cuisine: p.primaryTypeDisplayName?.text ?? 'Restaurant',
+    types: p.types ?? [],
+    openNow: p.currentOpeningHours?.openNow ?? null,
+    address: p.formattedAddress ?? '',
+    photoName: p.photos?.[0]?.name ?? null,
+    mapsUrl: p.googleMapsUri ?? null,
+    reviews: (p.reviews ?? []).slice(0, 3).map((r) => ({
+      author: r.authorAttribution?.displayName ?? '',
+      rating: r.rating ?? null,
+      text: r.text?.text ?? r.originalText?.text ?? '',
+    })),
+  };
+}
+
+export const score = (r) => (r.rating ?? 0) * Math.log10((r.ratingCount ?? 0) + 1);
+
+export function selectTop(restaurants, { maxPrice = 4, excludeCuisines = [], excludeIds = [] } = {}, limit = 10) {
+  const ex = excludeCuisines.map((c) => c.toLowerCase());
+  return restaurants
+    .filter((r) => r.priceLevel == null || r.priceLevel <= maxPrice)
+    .filter((r) => !excludeIds.includes(r.id))
+    .filter((r) => !(r.types ?? []).some((t) => ex.some((c) => t.includes(c))))
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, limit);
+}
