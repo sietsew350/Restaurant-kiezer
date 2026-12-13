@@ -49,3 +49,34 @@ export function selectTop(restaurants, { maxPrice = 4, excludeCuisines = [], exc
     .sort((a, b) => score(b) - score(a))
     .slice(0, limit);
 }
+
+const FIELDS = [
+  'id', 'displayName', 'rating', 'userRatingCount', 'priceLevel', 'location', 'photos', 'reviews',
+  'types', 'currentOpeningHours', 'googleMapsUri', 'primaryTypeDisplayName', 'formattedAddress',
+].map((f) => 'places.' + f).join(',');
+
+export async function searchNearby({ lat, lng, radius, openNow = false }, { apiKey, fetchFn = fetch }) {
+  const res = await fetchFn('https://places.googleapis.com/v1/places:searchNearby', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': FIELDS },
+    body: JSON.stringify({
+      includedTypes: ['restaurant'],
+      maxResultCount: 20,
+      rankPreference: 'POPULARITY',
+      languageCode: 'nl',
+      locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius } },
+    }),
+  });
+  if (!res.ok) {
+    const detail = res.text ? await res.text().catch(() => '') : '';
+    throw new Error(`Places API ${res.status} ${detail}`.trim());
+  }
+  const data = await res.json();
+  return (data.places ?? [])
+    .map((p) => normalizePlace(p, { lat, lng }))
+    .filter((r) => !openNow || r.openNow !== false);
+}
+
+export function photoUrl(photoName, { apiKey }) {
+  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${encodeURIComponent(apiKey)}`;
+}

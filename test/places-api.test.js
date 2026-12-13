@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { searchNearby, photoUrl } from '../src/places.js';
+
+const okFetch = (body, calls) => async (url, init) => {
+  calls.push({ url, init });
+  return { ok: true, status: 200, json: async () => body };
+};
+
+test('searchNearby calls Places API (New) with key, field mask and circle', async () => {
+  const calls = [];
+  await searchNearby({ lat: 52.1, lng: 4.3, radius: 1000, openNow: false }, { apiKey: 'K', fetchFn: okFetch({ places: [] }, calls) });
+  assert.equal(calls[0].url, 'https://places.googleapis.com/v1/places:searchNearby');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.headers['X-Goog-Api-Key'], 'K');
+  const mask = calls[0].init.headers['X-Goog-FieldMask'];
+  for (const f of ['places.id', 'places.displayName', 'places.rating', 'places.userRatingCount', 'places.priceLevel', 'places.location', 'places.photos', 'places.reviews', 'places.types', 'places.currentOpeningHours', 'places.googleMapsUri', 'places.primaryTypeDisplayName', 'places.formattedAddress']) {
+    assert.ok(mask.includes(f), f);
+  }
+  const body = JSON.parse(calls[0].init.body);
+  assert.deepEqual(body.includedTypes, ['restaurant']);
+  assert.equal(body.maxResultCount, 20);
+  assert.equal(body.rankPreference, 'POPULARITY');
+  assert.equal(body.languageCode, 'nl');
+  assert.deepEqual(body.locationRestriction, { circle: { center: { latitude: 52.1, longitude: 4.3 }, radius: 1000 } });
+});
+
+test('searchNearby normalizes results and drops closed places when openNow', async () => {
+  const places = [
+    { id: 'a', currentOpeningHours: { openNow: true }, location: { latitude: 52.1, longitude: 4.3 } },
+    { id: 'b', currentOpeningHours: { openNow: false } },
+    { id: 'c' },
+  ];
+  const r = await searchNearby({ lat: 52.1, lng: 4.3, radius: 500, openNow: true }, { apiKey: 'K', fetchFn: okFetch({ places }, []) });
+  assert.deepEqual(r.map((x) => x.id), ['a', 'c']);
+  assert.equal(r[0].distanceM, 0);
+});
+
+test('searchNearby returns [] for empty response', async () => {
+  const r = await searchNearby({ lat: 0, lng: 0, radius: 500 }, { apiKey: 'K', fetchFn: okFetch({}, []) });
+  assert.deepEqual(r, []);
+});
+
+test('searchNearby throws with status on non-2xx', async () => {
+  const fetchFn = async () => ({ ok: false, status: 403, json: async () => ({}), text: async () => 'denied' });
+  await assert.rejects(searchNearby({ lat: 0, lng: 0, radius: 500 }, { apiKey: 'K', fetchFn }), /403/);
+});
+
+test('photoUrl builds media URL', () => {
+  assert.equal(photoUrl('places/a/photos/p', { apiKey: 'K' }), 'https://places.googleapis.com/v1/places/a/photos/p/media?maxWidthPx=800&key=K');
+});
