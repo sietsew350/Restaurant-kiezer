@@ -3,6 +3,7 @@ import { matches, pickWinner, nextRound } from './decide.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const RADII = [500, 1000, 2000];
+export const MAX_PEOPLE = 2;
 const IDLE_MS = 6 * 3600 * 1000;
 
 export function makeCode(rng = Math.random) {
@@ -28,6 +29,7 @@ export class Session {
     this.winnerId = null;
     this.round = 0;
     this.roundType = 'fresh';
+    this.failed = false;
     this.touchedAt = Date.now();
   }
 
@@ -39,9 +41,10 @@ export class Session {
     this.touch();
     if (pid && this.has(pid)) {
       const p = this.participants.find((x) => x.id === pid);
-      if (name) p.name = name;
+      if (name) p.name = String(name).slice(0, 30);
       return pid;
     }
+    if (this.participants.length >= MAX_PEOPLE) return null;
     const id = randomUUID();
     this.participants.push({ id, name: String(name || 'Gast').slice(0, 30) });
     return id;
@@ -74,6 +77,7 @@ export class Session {
     this.winnerId = null;
     this.round += 1;
     this.roundType = type;
+    this.failed = false;
     this.phase = restaurants.length ? 'swiping' : 'empty';
   }
 
@@ -131,6 +135,7 @@ export class Session {
       myVotes: this.votes[pid] ?? {},
       round: this.round,
       roundType: this.roundType,
+      failed: !!this.failed,
       matchCount: this.phase === 'result' ? this.candidates.length : 0,
       winner: this.restaurants.find((r) => r.id === this.winnerId) ?? null,
       vetoUsed: !!this.vetoes[pid],

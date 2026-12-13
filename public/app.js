@@ -12,7 +12,7 @@ let ws = null;
 let state = null;
 let connected = false;
 let retry = 0;
-let pending = null; // message to send once connected
+let queue = []; // messages to send once (re)connected
 let dragging = false;
 let renderQueued = false;
 let showReviews = false;
@@ -49,8 +49,10 @@ function connect() {
   ws.onopen = () => {
     connected = true;
     retry = 0;
-    if (pending) { send(pending); pending = null; }
-    else if (saved.code && saved.pid) send({ type: 'join', code: saved.code, pid: saved.pid, name: saved.name });
+    // Always rejoin first, so queued votes land in the right session.
+    if (saved.code && saved.pid) ws.send(JSON.stringify({ type: 'join', code: saved.code, pid: saved.pid, name: saved.name }));
+    const q = queue; queue = [];
+    for (const m of q) ws.send(JSON.stringify(m));
     render();
   };
   ws.onmessage = (e) => {
@@ -65,7 +67,7 @@ function connect() {
       render();
     } else if (m.type === 'error') {
       busy = false;
-      if (m.code === 'not_found') { saved.clear(); state = null; history.replaceState(null, '', location.pathname); render(); }
+      if (m.code === 'not_found' || m.code === 'full') { saved.clear(); state = null; history.replaceState(null, '', location.pathname); render(); }
       toast(m.message);
     }
   };
@@ -78,7 +80,7 @@ function connect() {
 
 function send(msg) {
   if (connected && ws.readyState === 1) ws.send(JSON.stringify(msg));
-  else pending = msg;
+  else queue.push(msg);
 }
 
 function render() {
@@ -133,8 +135,10 @@ function renderStart() {
     if (!name()) return;
     const code = (urlCode || app.querySelector('#code').value).trim().toUpperCase();
     if (code.length !== 4) return toast('Een code heeft 4 letters.');
-    saved.clear();
-    send({ type: 'join', code, name: saved.name });
+    // Same code as before: keep our participant id so we rejoin instead of taking a new seat.
+    const pid = saved.code === code ? saved.pid : undefined;
+    if (!pid) saved.clear();
+    send({ type: 'join', code, name: saved.name, pid });
   };
 }
 
@@ -342,15 +346,23 @@ function renderEmpty() {
   const s = state;
   app.innerHTML = `
     <div class="center">
-      <h2>Geen restaurants gevonden</h2>
-      <p class="muted">Niets in de buurt dat bij jullie filters past, of jullie hebben alles al gezien.</p>
+      ${s.failed ? `
+        <h2>Restaurants ophalen lukte niet</h2>
+        <p class="muted">Controleer je internetverbinding en probeer het opnieuw.</p>
+        <button class="btn" id="retry">Opnieuw proberen</button>
+      ` : `
+        <h2>Geen restaurants gevonden</h2>
+        <p class="muted">Niets in de buurt dat bij jullie filters past, of jullie hebben alles al gezien.</p>
+      `}
       ${s.isHost
-        ? '<button class="btn" id="lobby">Filters aanpassen</button>'
+        ? `<button class="btn ${s.failed ? 'secondary' : ''}" id="lobby">Filters aanpassen</button>`
         : `<p>${esc(s.participants[0]?.name)} kan de filters ruimer zetten.</p>`}
     </div>
   `;
   const b = app.querySelector('#lobby');
   if (b) b.onclick = () => send({ type: 'lobby' });
+  const r = app.querySelector('#retry');
+  if (r) r.onclick = () => send({ type: 'again' });
 }
 
 render();

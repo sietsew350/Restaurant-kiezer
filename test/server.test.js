@@ -87,14 +87,77 @@ test('join unknown code gives Dutch error', async () => {
   c.ws.close();
 });
 
-test('no restaurants -> phase empty', async () => {
-  const s = createServer({ searchFn: async () => [] });
-  await new Promise((r) => s.listen(0, r));
-  const ws = new WebSocket(`ws://localhost:${s.address().port}/ws`);
+test('no restaurants -> phase empty (not failed)', async () => {
+  const { s: srv2, a, b } = await pair(async () => []);
+  a.send({ type: 'start' });
+  const st = (await a.wait((m) => m.state?.phase === 'empty')).state;
+  assert.equal(st.failed, false);
+  a.ws.close(); b.ws.close(); srv2.close();
+});
+
+async function openClient(port) {
+  const ws = new WebSocket(`ws://localhost:${port}/ws`);
+  const msgs = [];
+  ws.on('message', (d) => msgs.push(JSON.parse(d)));
   await new Promise((r) => ws.on('open', r));
-  const got = new Promise((res) => ws.on('message', (d) => { const m = JSON.parse(d); if (m.state?.phase === 'empty') res(m); }));
-  ws.send(JSON.stringify({ type: 'create', name: 'A', lat: 1, lng: 1 }));
-  ws.send(JSON.stringify({ type: 'start' }));
-  assert.equal((await got).state.phase, 'empty');
-  ws.close(); s.close();
+  const wait = async (pred) => { for (let i = 0; i < 200; i++) { const m = msgs.find(pred); if (m) return m; await new Promise((r) => setTimeout(r, 10)); } throw new Error('timeout'); };
+  return { ws, msgs, send: (m) => ws.send(JSON.stringify(m)), wait };
+}
+
+async function pair(searchFn) {
+  const s = createServer({ searchFn });
+  await new Promise((r) => s.listen(0, r));
+  const port = s.address().port;
+  const a = await openClient(port);
+  a.send({ type: 'create', name: 'A', lat: 1, lng: 1 });
+  const code = (await a.wait((m) => m.type === 'state')).state.code;
+  const b = await openClient(port);
+  b.send({ type: 'join', code, name: 'B' });
+  await b.wait((m) => m.type === 'state');
+  return { s, a, b, port, code };
+}
+const R = (id) => ({ id, rating: 4, ratingCount: 10, distanceM: 10, openNow: true, priceLevel: 1, types: [] });
+
+test('search failure after a no-match round lands on a recoverable empty screen', async () => {
+  let call = 0;
+  const { s, a, b } = await pair(async () => { call++; if (call > 1) throw new Error('quota'); return [R('x')]; });
+  a.send({ type: 'start' });
+  await a.wait((m) => m.state?.phase === 'swiping');
+  a.send({ type: 'vote', rid: 'x', yes: false });
+  b.send({ type: 'vote', rid: 'x', yes: false });
+  const st = await a.wait((m) => m.state?.phase === 'empty');
+  assert.equal(st.state.failed, true);
+  a.ws.close(); b.ws.close(); s.close();
+});
+
+test('third participant gets a Dutch "vol" error', async () => {
+  const { s, a, b, port, code } = await pair(async () => [R('x')]);
+  const c = await openClient(port);
+  c.send({ type: 'join', code, name: 'C' });
+  const e = await c.wait((m) => m.type === 'error');
+  assert.match(e.message, /vol/);
+  a.ws.close(); b.ws.close(); c.ws.close(); s.close();
+});
+
+test('start requires two participants', async () => {
+  const s = createServer({ searchFn: async () => [R('x')] });
+  await new Promise((r) => s.listen(0, r));
+  const a = await openClient(s.address().port);
+  a.send({ type: 'create', name: 'A', lat: 1, lng: 1 });
+  await a.wait((m) => m.type === 'state');
+  a.send({ type: 'start' });
+  await new Promise((r) => setTimeout(r, 100));
+  assert.ok(!a.msgs.some((m) => m.state?.phase === 'swiping'));
+  a.ws.close(); s.close();
+});
+
+test('again is ignored during swiping', async () => {
+  let call = 0;
+  const { s, a, b } = await pair(async () => { call++; return [R('x' + call)]; });
+  a.send({ type: 'start' });
+  await a.wait((m) => m.state?.phase === 'swiping');
+  a.send({ type: 'again' });
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(call, 1);
+  a.ws.close(); b.ws.close(); s.close();
 });

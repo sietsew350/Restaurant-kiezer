@@ -143,3 +143,16 @@ test('sweep removes sessions idle > 6h', () => {
   store.sweep(6 * 3600 * 1000 + 1);
   assert.equal(store.get(s.code), undefined);
 });
+
+test('join refuses a third participant (returns null) but allows rejoin', () => {
+  const { s, a } = setup();
+  assert.equal(s.join('Derde'), null);
+  assert.equal(s.participants.length, 2);
+  assert.equal(s.join('Anna', a), a);
+});
+
+test('rejoin name is capped to 30 chars', () => {
+  const { s, a } = setup();
+  s.join('x'.repeat(100), a);
+  assert.equal(s.participants[0].name.length, 30);
+});

@@ -44,8 +44,7 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
   const broadcast = (s) => {
     for (const ws of sockets.get(s.code) ?? []) send(ws, { type: 'state', pid: ws.pid, state: s.publicState(ws.pid) });
   };
-  const broadcastError = (s, message) => { for (const ws of sockets.get(s.code) ?? []) send(ws, { type: 'error', message }); };
-
+  
   async function freshRound(s) {
     if (s.loading) return;
     s.loading = true;
@@ -56,7 +55,8 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
       s.startRound(top, 'fresh');
     } catch (e) {
       console.error(e);
-      broadcastError(s, 'Restaurants ophalen lukte niet. Probeer het opnieuw.');
+      s.phase = 'empty';
+      s.failed = true;
     } finally {
       s.loading = false;
     }
@@ -85,7 +85,9 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
       if (m.type === 'join') {
         const s = store.get(m.code);
         if (!s) return send(ws, { type: 'error', message: 'Etentje niet gevonden. Klopt de code?', code: 'not_found' });
-        attach(ws, s, s.join(m.name, m.pid));
+        const pid = s.join(m.name, m.pid);
+        if (!pid) return send(ws, { type: 'error', message: 'Dit etentje is al vol. Start zelf een nieuw etentje.', code: 'full' });
+        attach(ws, s, pid);
         return broadcast(s);
       }
       const s = ws.session;
@@ -95,8 +97,10 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
         case 'filters': s.setFilters(pid, m.filters); break;
         case 'exclude': s.setExclude(pid, m.list); break;
         case 'start':
+          if (s.phase !== 'lobby' || !s.isHost(pid) || s.participants.length < 2) break;
+          return freshRound(s);
         case 'again':
-          if (m.type === 'start' && s.phase !== 'lobby') break;
+          if (s.phase !== 'result' && s.phase !== 'empty') break;
           return freshRound(s);
         case 'lobby':
           if (s.isHost(pid)) { s.phase = 'lobby'; s.seenIds = []; }
