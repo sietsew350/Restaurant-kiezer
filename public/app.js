@@ -1,3 +1,5 @@
+import { ART, BG, artKey, TABLE } from './art.js';
+
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 
@@ -18,6 +20,9 @@ let renderQueued = false;
 let showReviews = false;
 let locError = false;
 let busy = false;
+let revealed = null; // winner id whose reveal animation has played
+let shuffling = false;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const saved = {
   get name() { return localStorage.getItem('ek_name') || ''; },
@@ -33,6 +38,22 @@ const price = (l) => (l == null ? '' : l === 0 ? 'Gratis' : '€'.repeat(l));
 const dist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 const walk = (m) => (m == null ? '' : `${Math.max(1, Math.round(m / 80))} min lopen`);
 const photo = (r) => (r.photoName ? `url('/photo?name=${encodeURIComponent(r.photoName)}')` : '');
+// Photo when Google has one, otherwise an illustration of the kitchen on its own colour.
+function media(r, extra = '') {
+  if (r.photoName) return `<div class="photo" style="background-image:${photo(r)}">${extra}</div>`;
+  const k = artKey(r.types);
+  return `<div class="photo art" style="background-color:${BG[k]}">${ART[k]}${extra}</div>`;
+}
+const WALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 9l3-2 3 3 3 1M13 7l-1 6 3 3v5M12 13l-3 3-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function facts(r, withCount = true) {
+  return `<p class="facts">
+    ${r.rating != null ? `<span class="pill rating">★ ${String(r.rating).replace('.', ',')}${withCount ? ` <small>${r.ratingCount}</small>` : ''}</span>` : '<span class="pill">Nog geen beoordeling</span>'}
+    ${price(r.priceLevel) ? `<span class="pill">${price(r.priceLevel)}</span>` : ''}
+    ${r.distanceM != null ? `<span class="pill">${WALK}${walk(r.distanceM)}</span>` : ''}
+    ${r.openNow === false ? '<span class="pill closed">Nu gesloten</span>' : ''}
+  </p>`;
+}
+const AV = ['#F6C453', '#D98A94', '#6E9A5B', '#3E7C8C'];
 
 function toast(msg, info = false) {
   toastEl.textContent = msg;
@@ -84,7 +105,7 @@ function send(msg) {
 }
 
 function render() {
-  if (dragging) { renderQueued = true; return; }
+  if (dragging || shuffling) { renderQueued = true; return; }
   renderQueued = false;
   const phase = state?.phase;
   if (!state) renderStart();
@@ -99,6 +120,7 @@ function render() {
 function renderStart() {
   const urlCode = new URLSearchParams(location.search).get('code') || '';
   app.innerHTML = `
+    <div class="hero">${TABLE}</div>
     <h1 class="brand">Waar eten we?<small>Allebei swipen, de app kiest. Klaar in een paar minuten.</small></h1>
     <div>
       <label for="name">Je naam</label>
@@ -108,6 +130,7 @@ function renderStart() {
       <p>Je bent uitgenodigd voor etentje <strong>${esc(urlCode.toUpperCase())}</strong>.</p>
       <button class="btn" id="join">Meedoen</button>
       <button class="btn secondary" id="new">Zelf een nieuw etentje starten</button>
+      ${locError ? '<p class="muted">Je locatie is nodig om restaurants in de buurt te zoeken. Sta locatie toe in je browser en probeer het opnieuw.</p>' : ''}
     ` : `
       <button class="btn" id="new">Nieuw etentje starten</button>
       ${locError ? '<p class="muted">Je locatie is nodig om restaurants in de buurt te zoeken. Sta locatie toe in je browser en probeer het opnieuw.</p>' : ''}
@@ -148,41 +171,38 @@ function renderLobby() {
   const link = `${location.origin}/?code=${s.code}`;
   const others = s.participants.length;
   const f = s.filters;
+  const seg = (attr, list, cur) => `<div class="seg">${list.map(([v, l]) => `<button data-${attr}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   app.innerHTML = `
-    <div class="codebox">
-      <p>Code van jullie etentje</p>
-      <div class="big">${s.code}</div>
-      <button class="btn secondary" id="share">Uitnodiging delen</button>
-    </div>
-    <div>
-      <p style="font-weight:600;margin-bottom:8px">Wie doet er mee</p>
-      <div class="people">
-        ${s.participants.map((p) => `<span class="person">${esc(p.name)}${p.id === s.you ? ' (jij)' : ''}</span>`).join('')}
-        ${others < 2 ? '<span class="person waiting">wacht op de ander…</span>' : ''}
-      </div>
-    </div>
+    <header class="lobby-head">
+      <div><p class="muted">Code van jullie etentje</p><div class="big">${s.code}</div></div>
+      <button class="share" id="share">Uitnodigen</button>
+    </header>
+    <section class="who" aria-label="Wie doet er mee">
+      ${s.participants.map((p, i) => `<span class="who-p"><span class="avatar" style="background:${AV[i % AV.length]}">${esc(p.name.trim()[0]?.toUpperCase() || '?')}</span>${esc(p.name)}${p.id === s.you ? ' <span class="muted">(jij)</span>' : ''}</span>`).join('')}
+      ${others < 2 ? '<span class="who-p waiting"><span class="avatar">?</span>wacht op de ander…</span>' : ''}
+    </section>
     ${s.isHost ? `
-      <fieldset><legend>Hoe ver wil je lopen?</legend>
-        <div class="seg">${RADII.map(([v, l]) => `<button data-radius="${v}" aria-pressed="${f.radius === v}">${l}</button>`).join('')}</div>
-      </fieldset>
-      <fieldset><legend>Maximaal budget</legend>
-        <div class="seg">${[1, 2, 3, 4].map((v) => `<button data-price="${v}" aria-pressed="${f.maxPrice === v}">${'€'.repeat(v)}</button>`).join('')}</div>
-      </fieldset>
-      <div class="toggle"><span style="font-weight:600">Alleen nu open</span><button id="open" aria-pressed="${f.openNow}" aria-label="Alleen nu open"></button></div>
+      <section class="panel">
+        <div class="setting"><span>Afstand</span>${seg('radius', RADII, f.radius)}</div>
+        <div class="setting"><span>Budget</span>${seg('price', [1, 2, 3, 4].map((v) => [v, '€'.repeat(v)]), f.maxPrice)}</div>
+        <div class="setting toggle"><span>Alleen nu open</span><button id="open" aria-pressed="${f.openNow}" aria-label="Alleen nu open"></button></div>
+      </section>
     ` : `
-      <p class="filters-readonly">Binnen ${RADII.find(([v]) => v === f.radius)?.[1]}, tot ${'€'.repeat(f.maxPrice)}${f.openNow ? ', alleen nu open' : ''}.<br><span class="muted">${esc(s.participants[0]?.name)} stelt dit in.</span></p>
+      <p class="panel readonly">Binnen ${RADII.find(([v]) => v === f.radius)?.[1]}, tot ${'€'.repeat(f.maxPrice)}${f.openNow ? ', alleen nu open' : ''}.<br><span class="muted">${esc(s.participants[0]?.name)} stelt dit in.</span></p>
     `}
     <fieldset><legend>Waar heb jij geen zin in?</legend>
-      <div class="chips">${CUISINES.map(([k, l]) => `<button class="chip" data-cuisine="${k}" aria-pressed="${s.myExclude.includes(k)}">${l}</button>`).join('')}</div>
+      <div class="chips">${CUISINES.map(([k, l]) => { const a = artKey([k]); return `<button class="chip" data-cuisine="${k}" aria-pressed="${s.myExclude.includes(k)}"><span class="mini" style="background:${BG[a]}">${ART[a]}</span>${l}</button>`; }).join('')}</div>
     </fieldset>
     <div class="grow"></div>
+    <div class="dock">
     ${s.isHost
       ? `<button class="btn" id="start" ${others < 2 || busy ? 'disabled' : ''}>${busy ? 'Restaurants zoeken…' : others < 2 ? 'Wacht tot de ander meedoet' : 'Restaurants zoeken'}</button>`
       : `<p class="note">${esc(s.participants[0]?.name)} start de ronde als jullie er klaar voor zijn.</p>`}
+    </div>
   `;
   app.querySelector('#share').onclick = async () => {
-    const text = `Doe mee met ons etentje in Eetkeuze, code ${s.code}`;
-    if (navigator.share) { try { await navigator.share({ title: 'Eetkeuze', text, url: link }); } catch { /* cancelled */ } }
+    const text = `Doe mee met ons etentje in Restaurant-kiezer, code ${s.code}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Restaurant-kiezer', text, url: link }); } catch { /* cancelled */ } }
     else { await navigator.clipboard?.writeText(link); toast('Link gekopieerd.', true); }
   };
   app.querySelectorAll('[data-radius]').forEach((b) => { b.onclick = () => send({ type: 'filters', filters: { radius: +b.dataset.radius } }); });
@@ -215,21 +235,14 @@ function renderSwipe() {
     <div class="progress"><i style="width:${(done / s.restaurants.length) * 100}%"></i></div>
     ${s.roundType === 'retry' ? '<p class="muted">Geen match. Dit zijn de restaurants waar één van jullie ja op zei.</p>' : ''}
     <div class="stack">
+      ${todo[1] ? `<div class="card behind" aria-hidden="true">${media(todo[1])}<div class="body"><h2>${esc(todo[1].name)}</h2></div></div>` : ''}
       <article class="card" id="card" aria-label="${esc(r.name)}">
-        <div class="photo" style="background-image:${photo(r)}">
-          ${r.photoName ? '' : '<div class="nophoto" aria-hidden="true">🍽</div>'}
-          <span class="stamp yes">JA</span><span class="stamp no">NEE</span>
-        </div>
+        ${media(r, '<span class="stamp yes">JA</span><span class="stamp no">NEE</span>')}
         <div class="body">
           <h2>${esc(r.name)}</h2>
-          <p class="cuisine">${esc(r.cuisine)}</p>
-          <p class="facts">
-            ${r.rating != null ? `<span><span class="star">★</span> ${String(r.rating).replace('.', ',')} <span class="muted" style="color:#6B5873">(${r.ratingCount})</span></span>` : '<span>Nog geen beoordeling</span>'}
-            ${price(r.priceLevel) ? `<span>${price(r.priceLevel)}</span>` : ''}
-            ${r.distanceM != null ? `<span>${dist(r.distanceM)} · ${walk(r.distanceM)}</span>` : ''}
-            ${r.openNow === false ? '<span class="closed">Nu gesloten</span>' : ''}
-          </p>
-          ${r.reviews?.length ? '<button class="reviews-btn" id="rev">Lees reviews</button>' : ''}
+          <p class="cuisine">${esc(r.cuisine)}${r.distanceM != null ? `, ${dist(r.distanceM)}` : ''}</p>
+          ${facts(r)}
+          ${r.reviews?.length ? `<button class="reviews-btn" id="rev">Lees ${r.reviews.length} reviews</button>` : ''}
         </div>
         ${showReviews ? `
           <div class="reviews">
@@ -313,33 +326,80 @@ function renderResult() {
   const s = state;
   const w = s.winner;
   if (!w) return renderEmpty();
+  if (revealed !== w.id && !calm) return shuffleTo(w);
+  const fresh = app.dataset.shown !== w.id;
+  app.dataset.shown = w.id;
   app.innerHTML = `
     <p class="reveal-label">${s.matchCount > 1 ? `${s.matchCount} matches. De app koos:` : 'Jullie match:'}</p>
-    <article class="winner">
-      <div class="photo" style="background-image:${photo(w)}">${w.photoName ? '' : '<div class="nophoto" aria-hidden="true">🍽</div>'}</div>
+    <article class="winner ${fresh ? 'flip' : ''}">
+      ${media(w)}
       <div class="body">
         <h1>${esc(w.name)}</h1>
-        <p class="cuisine" style="color:#6B5873">${esc(w.cuisine)}</p>
-        <p class="facts">
-          ${w.rating != null ? `<span><span class="star">★</span> ${String(w.rating).replace('.', ',')}</span>` : ''}
-          ${price(w.priceLevel) ? `<span>${price(w.priceLevel)}</span>` : ''}
-          ${w.distanceM != null ? `<span>${walk(w.distanceM)}</span>` : ''}
-        </p>
-        <p style="margin-top:6px;color:#6B5873">${esc(w.address)}</p>
+        <p class="cuisine">${esc(w.cuisine)}</p>
+        ${facts(w, false)}
+        <p class="address">${esc(w.address)}</p>
       </div>
     </article>
-    <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Route openen</a>
-    ${s.vetoUsed
-      ? '<p class="note">Je hebt je veto gebruikt.</p>'
-      : `<button class="btn secondary" id="veto">${s.matchCount > 1 ? 'Veto: kies een andere match' : 'Veto: zoek andere restaurants'}</button>`}
-    <button class="btn secondary" id="again">Nieuwe ronde met andere restaurants</button>
+    <a class="btn" id="route" href="${esc(w.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.name + ' ' + w.address)}`)}" target="_blank" rel="noopener">Route openen</a>
+    <div class="row">
+      ${s.vetoUsed
+        ? '<p class="note">Je hebt je veto gebruikt.</p>'
+        : `<button class="btn secondary" id="veto">${s.matchCount > 1 ? 'Veto: andere match' : 'Veto: andere restaurants'}</button>`}
+      <button class="btn secondary" id="again">Nieuwe ronde</button>
+    </div>
   `;
+  if (fresh && !calm) confetti();
   const veto = app.querySelector('#veto');
   if (veto) veto.onclick = () => {
     if (s.matchCount > 1) send({ type: 'veto' });
     else send({ type: 'again' });
   };
   app.querySelector('#again').onclick = () => send({ type: 'again' });
+}
+
+// Drum roll: flick through the restaurants you liked, slowing down, then land on the winner.
+function shuffleTo(w) {
+  shuffling = true;
+  const liked = state.restaurants.filter((r) => state.myVotes[r.id] === true && r.id !== w.id);
+  const names = (liked.length ? liked : state.restaurants.filter((r) => r.id !== w.id)).map((r) => r.name);
+  app.innerHTML = `
+    <div class="center shuffle">
+      <p class="reveal-label">De app kiest…</p>
+      <div class="slot" id="slot"></div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>`;
+  const slot = app.querySelector('#slot');
+  const steps = 14;
+  let n = 0;
+  const tick = () => {
+    if (n < steps && names.length) {
+      slot.textContent = names[n % names.length];
+      slot.classList.remove('pop'); void slot.offsetWidth; slot.classList.add('pop');
+      n++;
+      setTimeout(tick, 60 + n * n * 1.6);
+    } else {
+      shuffling = false;
+      revealed = state.winner?.id ?? w.id;
+      render();
+    }
+  };
+  tick();
+}
+
+function confetti() {
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  const colors = ['#F6C453', '#E8553D', '#6E9A5B', '#FBF5EC', '#D98A94', '#3E7C8C'];
+  box.innerHTML = Array.from({ length: 70 }, (_, i) => {
+    const x = Math.random() * 100;
+    const d = (Math.random() * 0.6).toFixed(2);
+    const t = (1.8 + Math.random() * 1.4).toFixed(2);
+    const drift = Math.round((Math.random() - 0.5) * 160);
+    return `<i style="left:${x}%;background:${colors[i % colors.length]};animation-delay:${d}s;animation-duration:${t}s;--drift:${drift}px;${i % 3 ? '' : 'border-radius:50%;'}"></i>`;
+  }).join('');
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3800);
 }
 
 function renderEmpty() {
