@@ -1,0 +1,157 @@
+import { randomUUID } from 'node:crypto';
+import { matches, pickWinner, nextRound } from './decide.js';
+
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const RADII = [500, 1000, 2000];
+const IDLE_MS = 6 * 3600 * 1000;
+
+export function makeCode(rng = Math.random) {
+  let c = '';
+  for (let i = 0; i < 4; i++) c += LETTERS[Math.floor(rng() * LETTERS.length)];
+  return c;
+}
+
+export class Session {
+  constructor(code, location) {
+    this.code = code;
+    this.location = location;
+    this.phase = 'lobby';
+    this.participants = [];
+    this.filters = { radius: 1000, maxPrice: 4, openNow: true };
+    this.excludeCuisines = {};
+    this.restaurants = [];
+    this.seenIds = [];
+    this.votes = {};
+    this.vetoes = {};
+    this.vetoedIds = [];
+    this.candidates = [];
+    this.winnerId = null;
+    this.round = 0;
+    this.roundType = 'fresh';
+    this.touchedAt = Date.now();
+  }
+
+  touch() { this.touchedAt = Date.now(); }
+  isHost(pid) { return this.participants[0]?.id === pid; }
+  has(pid) { return this.participants.some((p) => p.id === pid); }
+
+  join(name, pid) {
+    this.touch();
+    if (pid && this.has(pid)) {
+      const p = this.participants.find((x) => x.id === pid);
+      if (name) p.name = name;
+      return pid;
+    }
+    const id = randomUUID();
+    this.participants.push({ id, name: String(name || 'Gast').slice(0, 30) });
+    return id;
+  }
+
+  setFilters(pid, f = {}) {
+    if (!this.isHost(pid)) return;
+    this.touch();
+    if (RADII.includes(f.radius)) this.filters.radius = f.radius;
+    if (Number.isInteger(f.maxPrice) && f.maxPrice >= 1 && f.maxPrice <= 4) this.filters.maxPrice = f.maxPrice;
+    if (typeof f.openNow === 'boolean') this.filters.openNow = f.openNow;
+  }
+
+  setExclude(pid, list) {
+    if (!this.has(pid) || !Array.isArray(list)) return;
+    this.touch();
+    this.excludeCuisines[pid] = list.filter((x) => typeof x === 'string').slice(0, 20);
+  }
+
+  allExcludes() { return [...new Set(Object.values(this.excludeCuisines).flat())]; }
+
+  startRound(restaurants, type = 'fresh') {
+    this.touch();
+    this.restaurants = restaurants;
+    for (const r of restaurants) if (!this.seenIds.includes(r.id)) this.seenIds.push(r.id);
+    this.votes = {};
+    this.vetoes = {};
+    this.vetoedIds = [];
+    this.candidates = [];
+    this.winnerId = null;
+    this.round += 1;
+    this.roundType = type;
+    this.phase = restaurants.length ? 'swiping' : 'empty';
+  }
+
+  vote(pid, rid, yes) {
+    if (this.phase !== 'swiping' || !this.has(pid)) return;
+    if (!this.restaurants.some((r) => r.id === rid)) return;
+    this.touch();
+    (this.votes[pid] ??= {})[rid] = yes === true;
+  }
+
+  isDone() {
+    if (this.phase !== 'swiping') return false;
+    return this.participants.every((p) => this.restaurants.every((r) => typeof this.votes[p.id]?.[r.id] === 'boolean'));
+  }
+
+  // Returns 'result' | 'retry' | 'fresh' (caller must fetch new restaurants for 'fresh').
+  resolve(rng = Math.random) {
+    const m = matches(this.restaurants, this.votes);
+    if (m.length) {
+      this.candidates = m;
+      this.winnerId = pickWinner(m, [], rng).id;
+      this.phase = 'result';
+      return 'result';
+    }
+    const next = nextRound(this.restaurants, this.votes);
+    if (next.type === 'retry' && this.roundType !== 'retry') {
+      this.startRound(next.restaurants, 'retry');
+      return 'retry';
+    }
+    return 'fresh';
+  }
+
+  veto(pid, rng = Math.random) {
+    if (this.phase !== 'result' || !this.has(pid) || this.vetoes[pid]) return;
+    this.touch();
+    this.vetoes[pid] = true;
+    this.vetoedIds.push(this.winnerId);
+    this.winnerId = pickWinner(this.candidates, this.vetoedIds, rng).id;
+  }
+
+  publicState(pid) {
+    return {
+      code: this.code,
+      phase: this.phase,
+      you: pid,
+      isHost: this.isHost(pid),
+      participants: this.participants.map((p) => ({
+        id: p.id,
+        name: p.name,
+        votedCount: Object.keys(this.votes[p.id] ?? {}).length,
+      })),
+      filters: this.filters,
+      myExclude: this.excludeCuisines[pid] ?? [],
+      restaurants: this.restaurants,
+      myVotes: this.votes[pid] ?? {},
+      round: this.round,
+      roundType: this.roundType,
+      matchCount: this.phase === 'result' ? this.candidates.length : 0,
+      winner: this.restaurants.find((r) => r.id === this.winnerId) ?? null,
+      vetoUsed: !!this.vetoes[pid],
+    };
+  }
+}
+
+export class SessionStore {
+  constructor() { this.sessions = new Map(); }
+
+  create(location) {
+    let code;
+    do code = makeCode(); while (this.sessions.has(code));
+    const s = new Session(code, location);
+    this.sessions.set(code, s);
+    return s;
+  }
+
+  get(code) { return this.sessions.get(String(code || '').toUpperCase()); }
+
+  sweep(now = Date.now()) {
+    for (const [code, s] of this.sessions) if (now - s.touchedAt > IDLE_MS) this.sessions.delete(code);
+  }
+}
