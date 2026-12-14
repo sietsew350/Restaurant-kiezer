@@ -207,3 +207,5 @@ legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
 .panel-title { margin: 0; padding: 12px 0 2px; font-weight: 700; font-size: 15px; }
 .seg button { white-space: nowrap; }
 .summary.quote { font-style: italic; }
+.leave { display: block; margin: 18px auto 4px; min-height: 44px; padding: 8px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; opacity: .7; cursor: pointer; }
+.leave:hover, .leave:focus-visible { opacity: 1; }

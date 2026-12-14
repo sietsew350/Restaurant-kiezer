@@ -124,6 +124,16 @@ function render() {
   else if (phase === 'result') renderResult();
   else if (phase === 'empty') renderEmpty();
   if (!connected && state) app.insertAdjacentHTML('afterbegin', '<p class="conn">Verbinding herstellen…</p>');
+  if (state) {
+    app.insertAdjacentHTML('beforeend', '<button class="leave" id="leave" type="button">Opnieuw beginnen</button>');
+    app.querySelector('#leave').onclick = () => {
+      if (!confirm('Dit etentje verlaten en een nieuw starten?')) return;
+      saved.clear();
+      state = null;
+      history.replaceState(null, '', location.pathname);
+      render();
+    };
+  }
 }
 
 /* ---------- start ---------- */
