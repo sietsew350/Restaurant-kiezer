@@ -49,9 +49,10 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
     if (s.loading) return;
     s.loading = true;
     try {
-      const all = await search({ ...s.location, radius: s.filters.radius, openNow: s.filters.openNow });
-      const open = s.filters.openNow ? all.filter((r) => r.openNow !== false) : all;
-      const top = selectTop(open, { maxPrice: s.filters.maxPrice, excludeCuisines: s.allExcludes(), excludeIds: s.seenIds });
+      const f = s.searchFilters();
+      const all = await search({ ...s.location, radius: f.radius, openNow: f.openNow });
+      const open = f.openNow ? all.filter((r) => r.openNow !== false) : all;
+      const top = selectTop(open, { maxPrice: f.maxPrice, excludeCuisines: s.allExcludes(), excludeIds: s.seenIds });
       s.startRound(top, 'fresh');
     } catch (e) {
       console.error(e);

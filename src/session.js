@@ -18,7 +18,8 @@ export class Session {
     this.location = location;
     this.phase = 'lobby';
     this.participants = [];
-    this.filters = { radius: 1000, maxPrice: 4, openNow: true };
+    this.filters = { openNow: true }; // gedeeld
+    this.prefs = {}; // per persoon: { radius, maxPrice }
     this.excludeCuisines = {};
     this.restaurants = [];
     this.seenIds = [];
@@ -53,9 +54,23 @@ export class Session {
   setFilters(pid, f = {}) {
     if (!this.isHost(pid)) return;
     this.touch();
-    if (RADII.includes(f.radius)) this.filters.radius = f.radius;
-    if (Number.isInteger(f.maxPrice) && f.maxPrice >= 1 && f.maxPrice <= 4) this.filters.maxPrice = f.maxPrice;
+    if (!f || typeof f !== 'object') return;
+    const mine = this.prefsOf(pid);
+    if (RADII.includes(f.radius)) mine.radius = f.radius;
+    if (Number.isInteger(f.maxPrice) && f.maxPrice >= 1 && f.maxPrice <= 4) mine.maxPrice = f.maxPrice;
     if (typeof f.openNow === 'boolean') this.filters.openNow = f.openNow;
+  }
+
+  prefsOf(pid) { return (this.prefs[pid] ??= { radius: 1000, maxPrice: 4 }); }
+
+  // Er wordt gezocht met de ruimste voorkeur van de twee; wie minder wil, ziet een label op de kaart.
+  searchFilters() {
+    const all = this.participants.map((p) => this.prefsOf(p.id));
+    return {
+      radius: Math.max(...all.map((x) => x.radius), RADII[0]),
+      maxPrice: Math.max(...all.map((x) => x.maxPrice), 1),
+      openNow: this.filters.openNow,
+    };
   }
 
   setExclude(pid, list) {
@@ -129,7 +144,8 @@ export class Session {
         name: p.name,
         votedCount: Object.keys(this.votes[p.id] ?? {}).length,
       })),
-      filters: this.filters,
+      filters: { ...this.prefsOf(pid), openNow: this.filters.openNow },
+      partnerFilters: this.participants.filter((p) => p.id !== pid).map((p) => ({ name: p.name, ...this.prefsOf(p.id) })),
       myExclude: this.excludeCuisines[pid] ?? [],
       restaurants: this.restaurants,
       myVotes: this.votes[pid] ?? {},

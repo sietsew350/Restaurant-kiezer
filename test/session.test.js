@@ -22,19 +22,21 @@ test('create/get round trip and default filters', () => {
   assert.equal(store.get(s.code), s);
   assert.equal(store.get(s.code.toLowerCase()), s);
   assert.equal(s.phase, 'lobby');
-  assert.deepEqual(s.filters, { radius: 1000, maxPrice: 4, openNow: true });
+  assert.deepEqual(s.filters, { openNow: true });
 });
 
-test('both partners can set filters, values are clamped to allowed options', () => {
+test('budget and distance are per person; search uses the widest; open-now is shared', () => {
   const { s, a, b } = setup();
-  s.setFilters(b, { radius: 500 });
-  assert.equal(s.filters.radius, 500);
-  s.setFilters('stranger', { radius: 2000 });
-  assert.equal(s.filters.radius, 500);
-  s.setFilters(a, { radius: 2000, maxPrice: 2, openNow: false });
-  assert.deepEqual(s.filters, { radius: 2000, maxPrice: 2, openNow: false });
+  s.setFilters(a, { radius: 500, maxPrice: 2 });
+  s.setFilters(b, { radius: 2000, maxPrice: 3, openNow: false });
+  assert.deepEqual(s.publicState(a).filters, { radius: 500, maxPrice: 2, openNow: false });
+  assert.deepEqual(s.publicState(b).filters, { radius: 2000, maxPrice: 3, openNow: false });
+  assert.deepEqual(s.publicState(a).partnerFilters, [{ name: 'Bram', radius: 2000, maxPrice: 3 }]);
+  assert.deepEqual(s.searchFilters(), { radius: 2000, maxPrice: 3, openNow: false });
+  s.setFilters('stranger', { radius: 1000 });
   s.setFilters(a, { radius: 99999, maxPrice: 9 });
-  assert.deepEqual(s.filters, { radius: 2000, maxPrice: 2, openNow: false });
+  s.setFilters(a, null);
+  assert.deepEqual(s.publicState(a).filters, { radius: 500, maxPrice: 2, openNow: false });
 });
 
 test('rejoin with existing pid keeps votes', () => {

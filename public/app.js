@@ -53,11 +53,14 @@ function media(r, extra = '') {
 }
 const WALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 9l3-2 3 3 3 1M13 7l-1 6 3 3v5M12 13l-3 3-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function facts(r, withCount = true) {
+  const mine = state?.filters;
   return `<p class="facts">
     ${r.rating != null ? `<span class="pill rating">★ ${String(r.rating).replace('.', ',')}${withCount ? ` <small>${r.ratingCount}</small>` : ''}</span>` : '<span class="pill">Nog geen beoordeling</span>'}
     ${priceText(r) ? `<span class="pill">${esc(priceText(r))}</span>` : ''}
     ${r.distanceM != null ? `<span class="pill">${WALK}${walk(r.distanceM)}</span>` : ''}
     ${r.openNow === false ? '<span class="pill closed">Nu gesloten</span>' : ''}
+    ${mine && r.priceLevel != null && r.priceLevel > mine.maxPrice ? '<span class="pill over">Boven jouw budget</span>' : ''}
+    ${mine && r.distanceM != null && r.distanceM > mine.radius ? '<span class="pill over">Verder dan jij wilde</span>' : ''}
   </p>`;
 }
 const AV = ['#F6C453', '#D98A94', '#6E9A5B', '#3E7C8C'];
@@ -190,9 +193,11 @@ function renderLobby() {
     </section>
     ${s.isHost ? `
       <section class="panel">
+        <p class="panel-title">Jouw voorkeur <span class="muted">· ieder kiest apart</span></p>
         <div class="setting"><span>Afstand</span>${seg('radius', RADII, f.radius)}</div>
         <div class="setting"><span>Budget</span>${seg('price', [1, 2, 3, 4].map((v) => [v, '€'.repeat(v)]), f.maxPrice)}</div>
-        <div class="setting toggle"><span>Alleen nu open</span><button id="open" aria-pressed="${f.openNow}" aria-label="Alleen nu open"></button></div>
+        ${(s.partnerFilters || []).map((p) => `<p class="partner-pref">${esc(p.name)} kiest: tot ${RADII.find(([v]) => v === p.radius)?.[1]}, tot ${'€'.repeat(p.maxPrice)}</p>`).join('')}
+        <div class="setting toggle"><span>Alleen nu open <small class="muted">(samen)</small></span><button id="open" aria-pressed="${f.openNow}" aria-label="Alleen nu open"></button></div>
       </section>
     ` : `
       <p class="panel readonly">Binnen ${RADII.find(([v]) => v === f.radius)?.[1]}, tot ${'€'.repeat(f.maxPrice)}${f.openNow ? ', alleen nu open' : ''}.<br><span class="muted">${esc(s.participants[0]?.name)} stelt dit in.</span></p>
