@@ -55,3 +55,27 @@ test('nextRound fresh when nobody said yes', () => {
   const votes = { p1: { a: false, b: false, c: false }, p2: { a: false, b: false, c: false } };
   assert.deepEqual(nextRound(list, votes), { type: 'fresh' });
 });
+
+import { quality } from '../src/decide.js';
+
+test('quality: unrated place gets a modest default instead of near zero', () => {
+  const unrated = quality({ rating: null, ratingCount: 0 });
+  const normal = quality({ rating: 4.3, ratingCount: 250 });
+  assert.ok(unrated > normal / 4, `${unrated} vs ${normal}`);
+  assert.ok(unrated < normal);
+});
+
+test('quality: rating with 0 or 1 reviews is not below an unrated place', () => {
+  assert.ok(quality({ rating: 4, ratingCount: 1 }) >= quality({ rating: null, ratingCount: 0 }) * 0.9);
+});
+
+test('weight is always finite and positive', () => {
+  for (const r of [{ rating: 4, ratingCount: Infinity, distanceM: 0 }, { rating: NaN, ratingCount: 3, distanceM: -5 }, { distanceM: null }]) {
+    const w = weight(r);
+    assert.ok(Number.isFinite(w) && w > 0, String(w));
+  }
+});
+
+test('unknown distance counts as 500 m, not as 0', () => {
+  assert.equal(weight({ rating: 4, ratingCount: 99, distanceM: null }), weight({ rating: 4, ratingCount: 99, distanceM: 500 }));
+});

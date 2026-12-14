@@ -4,9 +4,20 @@ export function matches(restaurants, votes) {
   return restaurants.filter((r) => people.every((v) => v[r.id] === true));
 }
 
+const finite = (x, d) => (Number.isFinite(x) ? x : d);
+
+// How good a place looks: rating times (dampened) number of reviews. Unrated places count as a
+// modest 4 stars and few-review places as 5 reviews, so they are not buried.
+export function quality(r) {
+  const rating = Math.min(5, Math.max(1, finite(r.rating, 4)));
+  const count = Math.min(1e6, Math.max(5, finite(r.ratingCount, 0)));
+  return rating * Math.log10(count + 1);
+}
+
+// Chance weight for the draw: quality, a bit less the further you have to walk (unknown = 500 m).
 export function weight(r) {
-  const quality = r.rating == null ? 1 : r.rating * Math.log10((r.ratingCount ?? 0) + 1) || 1;
-  return quality / (1 + (r.distanceM ?? 0) / 1000);
+  const d = Math.min(20000, Math.max(0, finite(r.distanceM, 500)));
+  return quality(r) / (1 + d / 1000);
 }
 
 export function pickWinner(candidates, vetoedIds = [], rng = Math.random) {

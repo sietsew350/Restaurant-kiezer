@@ -1,3 +1,5 @@
+import { quality } from './decide.js';
+
 const PRICE = {
   PRICE_LEVEL_FREE: 0,
   PRICE_LEVEL_INEXPENSIVE: 1,
@@ -34,11 +36,14 @@ export function normalizePlace(p, origin) {
     features: FEATURES.filter(([f]) => p[f] === true).map(([, label]) => label),
     address: p.formattedAddress ?? '',
     photoName: p.photos?.[0]?.name ?? null,
-    mapsUrl: p.googleMapsUri ?? null,
+    mapsUrl: /^https:\/\//i.test(p.googleMapsUri ?? '') ? p.googleMapsUri : null,
+    photoAuthor: author(p.photos?.[0]?.authorAttributions?.[0]),
     reviews: (p.reviews ?? []).slice(0, 3).map((r) => ({
       author: r.authorAttribution?.displayName ?? '',
+      authorUri: author(r.authorAttribution)?.uri ?? null,
       rating: r.rating ?? null,
       text: r.text?.text ?? r.originalText?.text ?? '',
+      when: r.relativePublishTimeDescription ?? null,
     })),
   };
 }
@@ -56,6 +61,11 @@ function priceRange(pr) {
   return { from, to: Number.isFinite(to) ? to : null, currency: pr.startPrice.currencyCode ?? 'EUR' };
 }
 
+function author(a) {
+  if (!a?.displayName) return null;
+  return { name: a.displayName, uri: /^https:\/\//i.test(a.uri ?? '') ? a.uri : null };
+}
+
 function servesFood(p) {
   const v = [p.servesLunch, p.servesDinner, p.servesBrunch];
   if (v.some((x) => x === true)) return true;
@@ -63,15 +73,16 @@ function servesFood(p) {
   return null;
 }
 
-export const score = (r) => (r.rating ?? 0) * Math.log10((r.ratingCount ?? 0) + 1);
+// The 'geen zin in' choices; anything else a client sends is ignored.
+export const CUISINE_KEYS = ['pizza', 'italian', 'sushi', 'hamburger', 'indian', 'chinese', 'thai', 'mexican', 'fast_food', 'vegetarian'];
 
 export function selectTop(restaurants, { maxPrice = 4, excludeCuisines = [], excludeIds = [] } = {}, limit = 10) {
-  const ex = excludeCuisines.map((c) => c.toLowerCase());
+  const ex = excludeCuisines.filter((c) => CUISINE_KEYS.includes(c));
   return restaurants
     .filter((r) => r.priceLevel == null || r.priceLevel <= maxPrice)
     .filter((r) => !excludeIds.includes(r.id))
     .filter((r) => !(r.types ?? []).some((t) => ex.some((c) => t.includes(c))))
-    .sort((a, b) => score(b) - score(a))
+    .sort((a, b) => quality(b) - quality(a))
     .slice(0, limit);
 }
 
@@ -86,6 +97,7 @@ const FIELDS = [
 export async function searchNearby({ lat, lng, radius, openNow = false, includedTypes = ['restaurant'] }, { apiKey, fetchFn = fetch }) {
   const res = await fetchFn('https://places.googleapis.com/v1/places:searchNearby', {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': FIELDS },
     body: JSON.stringify({
       includedTypes,
@@ -97,7 +109,9 @@ export async function searchNearby({ lat, lng, radius, openNow = false, included
   });
   if (!res.ok) {
     const detail = res.text ? await res.text().catch(() => '') : '';
-    throw new Error(`Places API ${res.status} ${detail}`.trim());
+    const err = new Error(`Places API ${res.status} ${detail}`.trim());
+    err.status = res.status;
+    throw err;
   }
   const data = await res.json();
   return (data.places ?? [])
@@ -106,7 +120,7 @@ export async function searchNearby({ lat, lng, radius, openNow = false, included
 }
 
 export function photoUrl(photoName, { apiKey }) {
-  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${encodeURIComponent(apiKey)}`;
+  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=400&key=${encodeURIComponent(apiKey)}`;
 }
 
 // Places where you can eat: restaurants, plus bars, pubs and cafés that Google says serve lunch, dinner or brunch.

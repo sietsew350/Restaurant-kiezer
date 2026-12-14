@@ -47,7 +47,7 @@ test('searchNearby throws with status on non-2xx', async () => {
 });
 
 test('photoUrl builds media URL', () => {
-  assert.equal(photoUrl('places/a/photos/p', { apiKey: 'K' }), 'https://places.googleapis.com/v1/places/a/photos/p/media?maxWidthPx=800&key=K');
+  assert.equal(photoUrl('places/a/photos/p', { apiKey: 'K' }), 'https://places.googleapis.com/v1/places/a/photos/p/media?maxWidthPx=400&key=K');
 });
 
 import { searchFood, normalizePlace } from '../src/places.js';
@@ -94,4 +94,25 @@ test('field mask includes price range, website, summary and feature fields', asy
   for (const f of ['priceRange', 'websiteUri', 'editorialSummary', 'servesVegetarianFood', 'servesBeer', 'servesWine', 'servesCocktails', 'servesDessert', 'servesCoffee', 'outdoorSeating', 'goodForChildren', 'reservable']) {
     assert.ok(mask.includes('places.' + f), f);
   }
+});
+
+test('searchNearby passes an abort signal (timeout) to fetch', async () => {
+  const calls = [];
+  await searchNearby({ lat: 1, lng: 1, radius: 500 }, { apiKey: 'K', fetchFn: okFetch({}, calls) });
+  assert.ok(calls[0].init.signal instanceof AbortSignal);
+});
+
+test('searchNearby error carries the HTTP status', async () => {
+  const fetchFn = async () => ({ ok: false, status: 429, text: async () => 'quota' });
+  await assert.rejects(searchNearby({ lat: 0, lng: 0, radius: 500 }, { apiKey: 'K', fetchFn }), (e) => e.status === 429);
+});
+
+test('field mask asks for photo/review attribution fields', async () => {
+  const calls = [];
+  await searchNearby({ lat: 1, lng: 1, radius: 500 }, { apiKey: 'K', fetchFn: okFetch({}, calls) });
+  assert.ok(calls[0].init.headers['X-Goog-FieldMask'].includes('places.photos'));
+});
+
+test('photoUrl uses 400px width', () => {
+  assert.match(photoUrl('places/a/photos/p', { apiKey: 'K' }), /maxWidthPx=400/);
 });

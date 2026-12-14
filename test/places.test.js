@@ -39,7 +39,7 @@ test('normalizePlace maps Places API fields', () => {
   assert.deepEqual(r.types, ['italian_restaurant', 'restaurant']);
   assert.ok(r.distanceM > 100 && r.distanceM < 120);
   assert.equal(r.reviews.length, 3);
-  assert.deepEqual(r.reviews[0], { author: 'R1', rating: 5, text: 'Lekker 1' });
+  assert.deepEqual(r.reviews[0], { author: 'R1', authorUri: null, rating: 5, text: 'Lekker 1', when: null });
 });
 
 test('normalizePlace tolerates missing fields', () => {
@@ -127,4 +127,28 @@ test('normalizePlace price range without end and missing extras', () => {
 
 test('normalizePlace ignores non-http websites', () => {
   assert.equal(normalizePlace({ id: 'x', websiteUri: 'javascript:alert(1)' }, origin).website, null);
+});
+
+test('selectTop ranks with the shared quality score (unrated not always last)', () => {
+  const top = selectTop([mk('rated', 2.0, 3), mk('unrated', null, 0)], { maxPrice: 4 });
+  assert.equal(top[0].id, 'unrated');
+});
+
+test('selectTop ignores unknown cuisine keys (empty string excludes nothing)', () => {
+  assert.equal(selectTop([mk('a', 4, 10)], { maxPrice: 4, excludeCuisines: ['', 'restaurant'] }).length, 1);
+});
+
+test('normalizePlace only keeps https Google Maps links', () => {
+  assert.equal(normalizePlace({ id: 'x', googleMapsUri: 'javascript:alert(1)' }, origin).mapsUrl, null);
+  assert.equal(normalizePlace({ id: 'x', googleMapsUri: 'https://maps.google.com/?cid=1' }, origin).mapsUrl, 'https://maps.google.com/?cid=1');
+});
+
+test('normalizePlace keeps photo and review attribution', () => {
+  const r = normalizePlace({
+    id: 'x',
+    photos: [{ name: 'places/x/photos/p', authorAttributions: [{ displayName: 'Ann', uri: 'https://maps.google.com/contrib/1' }] }],
+    reviews: [{ authorAttribution: { displayName: 'Bo', uri: 'https://maps.google.com/contrib/2' }, rating: 5, text: { text: 'Top' }, relativePublishTimeDescription: '2 weken geleden' }],
+  }, origin);
+  assert.deepEqual(r.photoAuthor, { name: 'Ann', uri: 'https://maps.google.com/contrib/1' });
+  assert.deepEqual(r.reviews[0], { author: 'Bo', authorUri: 'https://maps.google.com/contrib/2', rating: 5, text: 'Top', when: '2 weken geleden' });
 });
