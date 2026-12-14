@@ -367,11 +367,12 @@ function renderResult() {
   const s = state;
   const w = s.winner;
   if (!w) return renderEmpty();
+  if (s.chosenBy) revealed = w.id; // zelf gekozen: geen trommelroffel
   if (revealed !== w.id && !calm) return shuffleTo(w);
   const fresh = app.dataset.shown !== w.id;
   app.dataset.shown = w.id;
   app.innerHTML = `
-    <p class="reveal-label">${s.matchCount > 1 ? `${s.matchCount} matches. De app koos:` : 'Jullie match:'}</p>
+    <p class="reveal-label">${s.chosenBy ? `${esc(s.chosenBy)} koos:` : s.matchCount > 1 ? `${s.matchCount} matches. De app koos:` : 'Jullie match:'}</p>
     <article class="winner ${fresh ? 'flip' : ''}">
       ${media(w)}
       <div class="body">
@@ -390,7 +391,21 @@ function renderResult() {
         : `<button class="btn secondary" id="veto">${s.matchCount > 1 ? 'Veto: andere match' : 'Veto: andere restaurants'}</button>`}
       <button class="btn secondary" id="again">Nieuwe ronde</button>
     </div>
+    ${s.matches.length > 1 ? `
+      <section class="matches" aria-label="Al jullie matches">
+        <h2>Al jullie matches (${s.matches.length})</h2>
+        <p class="muted">Overleg en tik er een aan om die te kiezen.</p>
+        ${s.matches.map((r) => `
+          <button class="match ${r.id === w.id ? 'on' : ''}" data-choose="${esc(r.id)}" aria-pressed="${r.id === w.id}">
+            ${media(r)}
+            <span class="m-text"><strong>${esc(r.name)}</strong><small>${esc(r.cuisine)}${priceText(r) ? ` · ${esc(priceText(r))}` : ''}${r.distanceM != null ? ` · ${walk(r.distanceM)}` : ''}${r.rating != null ? ` · ★ ${String(r.rating).replace('.', ',')}` : ''}</small></span>
+            ${r.id === w.id ? '<span class="m-tag">gekozen</span>' : ''}
+          </button>`).join('')}
+      </section>` : ''}
   `;
+  app.querySelectorAll('[data-choose]').forEach((b) => {
+    b.onclick = () => { if (b.dataset.choose !== w.id) { send({ type: 'choose', rid: b.dataset.choose }); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+  });
   if (fresh) showWinnerInfo = false;
   if (showWinnerInfo) {
     app.insertAdjacentHTML('beforeend', `<div class="sheet" role="dialog" aria-label="${esc(w.name)}"><div class="reviews">${infoPanel(w)}<button class="btn" id="infoclose">Terug naar de uitslag</button></div></div>`);
@@ -398,7 +413,7 @@ function renderResult() {
     app.querySelector('#infoclose').focus();
   }
   app.querySelector('#info').onclick = () => { showWinnerInfo = true; renderResult(); };
-  if (fresh && !calm) confetti();
+  if (fresh && !calm && !s.chosenBy) confetti();
   const veto = app.querySelector('#veto');
   if (veto) veto.onclick = () => {
     if (s.matchCount > 1) send({ type: 'veto' });

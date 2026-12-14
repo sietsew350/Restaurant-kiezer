@@ -101,6 +101,7 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
           if (s.setReady(pid, true)) { broadcast(s); return freshRound(s); }
           break;
         case 'unready': s.setReady(pid, false); break;
+        case 'choose': s.choose(pid, m.rid); break;
         case 'again':
           if (s.phase !== 'result' && s.phase !== 'empty') break;
           return freshRound(s);

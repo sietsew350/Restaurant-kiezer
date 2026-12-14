@@ -171,3 +171,17 @@ test('search only starts when both are ready; ready can be withdrawn', () => {
   s.startRound([R('x')]);
   assert.equal(s.participants.some((p) => s.publicState(a).participants.find((q) => q.name === p.name).ready), false);
 });
+
+test('all matches are shown and either partner can choose one of them', () => {
+  const { s, a, b } = setup();
+  s.startRound([R('x'), R('y'), R('z')]);
+  for (const p of [a, b]) { s.vote(p, 'x', true); s.vote(p, 'y', true); s.vote(p, 'z', false); }
+  s.resolve(() => 0);
+  assert.deepEqual(s.publicState(a).matches.map((r) => r.id).sort(), ['x', 'y']);
+  const other = s.publicState(a).winner.id === 'x' ? 'y' : 'x';
+  s.choose(b, 'z');
+  assert.notEqual(s.publicState(a).winner.id, 'z');
+  s.choose(b, other);
+  assert.equal(s.publicState(a).winner.id, other);
+  assert.equal(s.publicState(a).chosenBy, 'Bram');
+});

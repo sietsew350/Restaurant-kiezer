@@ -100,6 +100,7 @@ export class Session {
     this.candidates = [];
     this.winnerId = null;
     this.round += 1;
+    this.chosenBy = null;
     this.ready = {};
     this.roundType = type;
     this.failed = false;
@@ -143,6 +144,15 @@ export class Session {
     this.winnerId = pickWinner(this.candidates, this.vetoedIds, rng).id;
   }
 
+  // Na overleg kiezen jullie zelf een van de matches.
+  choose(pid, rid) {
+    if (this.phase !== 'result' || !this.has(pid)) return;
+    if (!this.candidates.some((r) => r.id === rid)) return;
+    this.touch();
+    this.winnerId = rid;
+    this.chosenBy = this.participants.find((p) => p.id === pid).name;
+  }
+
   publicState(pid) {
     return {
       code: this.code,
@@ -165,6 +175,8 @@ export class Session {
       matchCount: this.phase === 'result' ? this.candidates.length : 0,
       winner: this.restaurants.find((r) => r.id === this.winnerId) ?? null,
       vetoUsed: !!this.vetoes[pid],
+      matches: this.phase === 'result' ? this.candidates : [],
+      chosenBy: this.chosenBy ?? null,
     };
   }
 }
