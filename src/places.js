@@ -17,6 +17,20 @@ export function distanceM(a, b) {
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 
+// Google geeft vaak alleen "Een Indisch restaurant." Dat zegt niets: weglaten.
+function usefulSummary(text) {
+  const t = (text ?? '').trim();
+  return t.split(/\s+/).length >= 4 ? t : null;
+}
+
+// Een kort stukje uit de eerste review met echte inhoud.
+function reviewQuote(reviews = []) {
+  const t = reviews.map((r) => (r.text?.text ?? r.originalText?.text ?? '').replace(/\s+/g, ' ').trim()).find((x) => x.length >= 40);
+  if (!t) return null;
+  if (t.length <= 140) return t;
+  return t.slice(0, 140).replace(/\s+\S*$/, '') + '…';
+}
+
 export function normalizePlace(p, origin) {
   const loc = p.location;
   return {
@@ -32,7 +46,8 @@ export function normalizePlace(p, origin) {
     servesFood: servesFood(p),
     priceRange: priceRange(p.priceRange),
     website: /^https?:\/\//i.test(p.websiteUri ?? '') ? p.websiteUri : null,
-    summary: p.editorialSummary?.text ?? null,
+    summary: usefulSummary(p.editorialSummary?.text),
+    quote: reviewQuote(p.reviews),
     features: FEATURES.filter(([f]) => p[f] === true).map(([, label]) => label),
     address: p.formattedAddress ?? '',
     photoName: p.photos?.[0]?.name ?? null,

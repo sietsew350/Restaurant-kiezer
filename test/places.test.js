@@ -152,3 +152,16 @@ test('normalizePlace keeps photo and review attribution', () => {
   assert.deepEqual(r.photoAuthor, { name: 'Ann', uri: 'https://maps.google.com/contrib/1' });
   assert.deepEqual(r.reviews[0], { author: 'Bo', authorUri: 'https://maps.google.com/contrib/2', rating: 5, text: 'Top', when: '2 weken geleden' });
 });
+
+test('generic Google one-liners are dropped; a review snippet is offered instead', async () => {
+  const { normalizePlace } = await import('../src/places.js');
+  const o = { lat: 0, lng: 0 };
+  const long = 'Heerlijke curry, vriendelijke bediening en de naan is vers uit de oven. Wij komen zeker terug want het was echt een topavond met de hele familie samen.';
+  const p = normalizePlace({ id: 'a', editorialSummary: { text: 'Een Indisch restaurant.' }, reviews: [{ text: { text: 'Top!' } }, { text: { text: long } }] }, o);
+  assert.equal(p.summary, null);
+  assert.ok(p.quote.startsWith('Heerlijke curry'));
+  assert.ok(p.quote.length <= 141 && p.quote.endsWith('…'));
+  const q = normalizePlace({ id: 'b', editorialSummary: { text: 'Gezellige bruine kroeg met Belgische bieren en dagschotels aan de Markt.' } }, o);
+  assert.match(q.summary, /bruine kroeg/);
+  assert.equal(q.quote, null);
+});

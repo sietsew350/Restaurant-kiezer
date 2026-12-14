@@ -253,7 +253,7 @@ function renderSwipe() {
         <div class="body">
           <h2>${esc(r.name)}</h2>
           <p class="cuisine">${esc(r.cuisine)}${r.distanceM != null ? `, ${dist(r.distanceM)}` : ''}</p>
-          ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : ''}
+          ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : r.quote ? `<p class="summary quote">“${esc(r.quote)}”</p>` : ''}
           ${facts(r)}
           <button class="reviews-btn" id="rev">Menu, info${r.reviews?.length ? ' en reviews' : ''}</button>
         </div>
@@ -361,7 +361,7 @@ function renderResult() {
       <div class="body">
         <h1>${esc(w.name)}</h1>
         <p class="cuisine">${esc(w.cuisine)}</p>
-        ${w.summary ? `<p class="summary">${esc(w.summary)}</p>` : ''}
+        ${w.summary ? `<p class="summary">${esc(w.summary)}</p>` : w.quote ? `<p class="summary quote">“${esc(w.quote)}”</p>` : ''}
         ${facts(w, false)}
         <p class="address">${esc(w.address)}</p>
       </div>

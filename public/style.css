@@ -206,3 +206,4 @@ legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
 .partner-pref { margin: 0; padding: 10px 0; border-top: 1px solid rgba(251, 245, 236, .08); font-size: 15px; opacity: .85; }
 .panel-title { margin: 0; padding: 12px 0 2px; font-weight: 700; font-size: 15px; }
 .seg button { white-space: nowrap; }
+.summary.quote { font-style: italic; }
