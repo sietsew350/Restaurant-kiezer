@@ -98,13 +98,14 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
         case 'filters': s.setFilters(pid, m.filters); break;
         case 'exclude': s.setExclude(pid, m.list); break;
         case 'start':
-          if (s.phase !== 'lobby' || !s.isHost(pid) || s.participants.length < 2) break;
-          return freshRound(s);
+          if (s.setReady(pid, true)) { broadcast(s); return freshRound(s); }
+          break;
+        case 'unready': s.setReady(pid, false); break;
         case 'again':
           if (s.phase !== 'result' && s.phase !== 'empty') break;
           return freshRound(s);
         case 'lobby':
-          if (s.isHost(pid)) { s.phase = 'lobby'; s.seenIds = []; }
+          if (s.isHost(pid)) { s.phase = 'lobby'; s.seenIds = []; s.ready = {}; }
           break;
         case 'vote':
           s.vote(pid, m.rid, m.yes);

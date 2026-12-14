@@ -52,6 +52,7 @@ test('two phones: create, join, start, vote, result; rejoin keeps votes', async 
   b.send({ type: 'exclude', list: ['pizza'] });
   a.send({ type: 'filters', filters: { maxPrice: 4, openNow: true, radius: 1000 } });
   a.send({ type: 'start' });
+  b.send({ type: 'start' });
   const started = await a.until((m) => m.type === 'state' && m.state.phase === 'swiping');
   const rs = started.state.restaurants;
   assert.ok(rs.length > 0 && rs.length <= 10);
@@ -90,6 +91,7 @@ test('join unknown code gives Dutch error', async () => {
 test('no restaurants -> phase empty (not failed)', async () => {
   const { s: srv2, a, b } = await pair(async () => []);
   a.send({ type: 'start' });
+  b.send({ type: 'start' });
   const st = (await a.wait((m) => m.state?.phase === 'empty')).state;
   assert.equal(st.failed, false);
   a.ws.close(); b.ws.close(); srv2.close();
@@ -122,6 +124,7 @@ test('search failure after a no-match round lands on a recoverable empty screen'
   let call = 0;
   const { s, a, b } = await pair(async () => { call++; if (call > 1) throw new Error('quota'); return [R('x')]; });
   a.send({ type: 'start' });
+  b.send({ type: 'start' });
   await a.wait((m) => m.state?.phase === 'swiping');
   a.send({ type: 'vote', rid: 'x', yes: false });
   b.send({ type: 'vote', rid: 'x', yes: false });
@@ -155,6 +158,7 @@ test('again is ignored during swiping', async () => {
   let call = 0;
   const { s, a, b } = await pair(async () => { call++; return [R('x' + call)]; });
   a.send({ type: 'start' });
+  b.send({ type: 'start' });
   await a.wait((m) => m.state?.phase === 'swiping');
   a.send({ type: 'again' });
   await new Promise((r) => setTimeout(r, 100));

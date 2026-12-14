@@ -31,7 +31,7 @@ test('budget and distance are per person; search uses the widest; open-now is sh
   s.setFilters(b, { radius: 2000, maxPrice: 3, openNow: false });
   assert.deepEqual(s.publicState(a).filters, { radius: 500, maxPrice: 2, openNow: false });
   assert.deepEqual(s.publicState(b).filters, { radius: 2000, maxPrice: 3, openNow: false });
-  assert.deepEqual(s.publicState(a).partnerFilters, [{ name: 'Bram', radius: 2000, maxPrice: 3 }]);
+  assert.equal(JSON.stringify(s.publicState(a)).includes('2000'), false); // de keuze van de ander blijft geheim
   assert.deepEqual(s.searchFilters(), { radius: 2000, maxPrice: 3, openNow: false });
   s.setFilters('stranger', { radius: 1000 });
   s.setFilters(a, { radius: 99999, maxPrice: 9 });
@@ -159,4 +159,15 @@ test('rejoin name is capped to 30 chars', () => {
   const { s, a } = setup();
   s.join('x'.repeat(100), a);
   assert.equal(s.participants[0].name.length, 30);
+});
+
+test('search only starts when both are ready; ready can be withdrawn', () => {
+  const { s, a, b } = setup();
+  assert.equal(s.setReady(a, true), false);
+  assert.equal(s.publicState(b).participants.find((p) => p.name === 'Anna').ready, true);
+  s.setReady(a, false);
+  assert.equal(s.setReady(b, true), false);
+  assert.equal(s.setReady(a, true), true);
+  s.startRound([R('x')]);
+  assert.equal(s.participants.some((p) => s.publicState(a).participants.find((q) => q.name === p.name).ready), false);
 });

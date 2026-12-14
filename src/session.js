@@ -19,7 +19,8 @@ export class Session {
     this.phase = 'lobby';
     this.participants = [];
     this.filters = { openNow: true }; // gedeeld
-    this.prefs = {}; // per persoon: { radius, maxPrice }
+    this.prefs = {}; // per persoon: { radius, maxPrice }, blijft geheim voor de ander
+    this.ready = {}; // wie heeft in de lobby op 'zoeken' gedrukt
     this.excludeCuisines = {};
     this.restaurants = [];
     this.seenIds = [];
@@ -79,6 +80,14 @@ export class Session {
     this.excludeCuisines[pid] = list.filter((x) => typeof x === 'string').slice(0, 20);
   }
 
+  // Geeft true als iedereen klaar is en de zoektocht mag starten.
+  setReady(pid, yes) {
+    if (this.phase !== 'lobby' || !this.has(pid)) return false;
+    this.touch();
+    this.ready[pid] = yes === true;
+    return this.participants.length >= 2 && this.participants.every((p) => this.ready[p.id]);
+  }
+
   allExcludes() { return [...new Set(Object.values(this.excludeCuisines).flat())]; }
 
   startRound(restaurants, type = 'fresh') {
@@ -91,6 +100,7 @@ export class Session {
     this.candidates = [];
     this.winnerId = null;
     this.round += 1;
+    this.ready = {};
     this.roundType = type;
     this.failed = false;
     this.phase = restaurants.length ? 'swiping' : 'empty';
@@ -143,9 +153,9 @@ export class Session {
         id: p.id,
         name: p.name,
         votedCount: Object.keys(this.votes[p.id] ?? {}).length,
+        ready: !!this.ready[p.id],
       })),
       filters: { ...this.prefsOf(pid), openNow: this.filters.openNow },
-      partnerFilters: this.participants.filter((p) => p.id !== pid).map((p) => ({ name: p.name, ...this.prefsOf(p.id) })),
       myExclude: this.excludeCuisines[pid] ?? [],
       restaurants: this.restaurants,
       myVotes: this.votes[pid] ?? {},

@@ -203,10 +203,9 @@ function renderLobby() {
     </section>
     ${s.isHost ? `
       <section class="panel">
-        <p class="panel-title">Jouw voorkeur <span class="muted">· ieder kiest apart</span></p>
+        <p class="panel-title">Jouw voorkeur <span class="muted">· de ander ziet dit niet</span></p>
         <div class="setting"><span>Afstand</span>${seg('radius', RADII, f.radius)}</div>
         <div class="setting"><span>Budget</span>${seg('price', [1, 2, 3, 4].map((v) => [v, '€'.repeat(v)]), f.maxPrice)}</div>
-        ${(s.partnerFilters || []).map((p) => `<p class="partner-pref">${esc(p.name)} kiest: tot ${RADII.find(([v]) => v === p.radius)?.[1]}, tot ${'€'.repeat(p.maxPrice)}</p>`).join('')}
         <div class="setting toggle"><span>Alleen nu open <small class="muted">(samen)</small></span><button id="open" aria-pressed="${f.openNow}" aria-label="Alleen nu open"></button></div>
       </section>
     ` : `
@@ -217,9 +216,14 @@ function renderLobby() {
     </fieldset>
     <div class="grow"></div>
     <div class="dock">
-    ${s.isHost
-      ? `<button class="btn" id="start" ${others < 2 || busy ? 'disabled' : ''}>${busy ? 'Restaurants zoeken…' : others < 2 ? 'Wacht tot de ander meedoet' : 'Restaurants zoeken'}</button>`
-      : `<p class="note">${esc(s.participants[0]?.name)} start de ronde als jullie er klaar voor zijn.</p>`}
+    ${(() => {
+      const me = s.participants.find((p) => p.id === s.you);
+      const other = s.participants.find((p) => p.id !== s.you);
+      if (others < 2) return '<button class="btn" disabled>Wacht tot de ander meedoet</button>';
+      if (me?.ready && other?.ready) return '<button class="btn" disabled>Restaurants zoeken…</button>';
+      if (me?.ready) return `<p class="note">Jij bent klaar. Wachten op ${esc(other.name)}…</p><button class="btn secondary" id="unready">Toch nog iets aanpassen</button>`;
+      return `${other?.ready ? `<p class="note">${esc(other.name)} is klaar en wacht op jou.</p>` : ''}<button class="btn" id="start" ${busy ? 'disabled' : ''}>Ik ben klaar</button>`;
+    })()}
     </div>
   `;
   app.querySelector('#share').onclick = async () => {
@@ -240,6 +244,8 @@ function renderLobby() {
   });
   const start = app.querySelector('#start');
   if (start) start.onclick = () => { busy = true; send({ type: 'start' }); renderLobby(); };
+  const unready = app.querySelector('#unready');
+  if (unready) unready.onclick = () => send({ type: 'unready' });
 }
 
 /* ---------- swipe ---------- */
