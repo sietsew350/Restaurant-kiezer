@@ -160,9 +160,10 @@ test('again is ignored during swiping', async () => {
   a.send({ type: 'start' });
   b.send({ type: 'start' });
   await a.wait((m) => m.state?.phase === 'swiping');
+  const before = call;
   a.send({ type: 'again' });
   await new Promise((r) => setTimeout(r, 100));
-  assert.equal(call, 1);
+  assert.equal(call, before);
   a.ws.close(); b.ws.close(); s.close();
 });
 
@@ -196,4 +197,25 @@ test('searches per session are capped (cost safety net)', async () => {
   await a.wait((m) => m.state?.failReason === 'limit');
   assert.equal(calls, 20);
   a.ws.close(); b.ws.close(); s.close();
+});
+
+test('few results: the server searches wider once and says so', async () => {
+  const radii = [];
+  const { s, a, b } = await pair(async (q) => { radii.push(q.radius); return q.radius > 1000 ? [R('a1'), R('a2'), R('a3'), R('a4'), R('a5'), R('a6'), R('a7')] : [R('a1')]; });
+  a.send({ type: 'start' }); b.send({ type: 'start' });
+  const st = (await a.wait((m) => m.state?.phase === 'swiping')).state;
+  assert.deepEqual(radii, [1000, 2500]);
+  assert.equal(st.restaurants.length, 7);
+  assert.equal(st.event.type, 'widened');
+  a.ws.close(); b.ws.close(); s.close();
+});
+
+test('leave frees the seat for someone else', async () => {
+  const { s, a, b, port, code } = await pair(async () => [R('x')]);
+  b.send({ type: 'leave' });
+  await a.wait((m) => m.state?.event?.type === 'left');
+  const c = await openClient(port);
+  c.send({ type: 'join', code, name: 'C' });
+  await c.wait((m) => m.type === 'state');
+  a.ws.close(); b.ws.close(); c.ws.close(); s.close();
 });

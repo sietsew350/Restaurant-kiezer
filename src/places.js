@@ -40,9 +40,12 @@ export function normalizePlace(p, origin) {
     ratingCount: p.userRatingCount ?? 0,
     priceLevel: PRICE[p.priceLevel] ?? null,
     distanceM: loc ? distanceM(origin, { lat: loc.latitude, lng: loc.longitude }) : null,
-    cuisine: p.primaryTypeDisplayName?.text ?? 'Restaurant',
+    cuisine: p.primaryTypeDisplayName?.text ?? kind(p.types),
     types: p.types ?? [],
     openNow: p.currentOpeningHours?.openNow ?? null,
+    closesAt: isoOrNull(p.currentOpeningHours?.nextCloseTime),
+    hoursToday: todayHours(p.currentOpeningHours?.weekdayDescriptions),
+    phone: typeof p.nationalPhoneNumber === 'string' ? p.nationalPhoneNumber.slice(0, 30) : null,
     servesFood: servesFood(p),
     priceRange: priceRange(p.priceRange),
     website: /^https?:\/\//i.test(p.websiteUri ?? '') ? p.websiteUri : null,
@@ -61,6 +64,23 @@ export function normalizePlace(p, origin) {
       when: r.relativePublishTimeDescription ?? null,
     })),
   };
+}
+
+function kind(types = []) {
+  if (types.includes('pub') || types.includes('bar')) return 'Café';
+  if (types.includes('cafe')) return 'Koffiehuis';
+  return 'Restaurant';
+}
+
+function isoOrNull(s) {
+  return typeof s === 'string' && !Number.isNaN(Date.parse(s)) ? s : null;
+}
+
+// Google geeft de uren per weekdag, maandag eerst: "maandag: 11:30–22:00".
+function todayHours(list, now = new Date()) {
+  if (!Array.isArray(list) || list.length !== 7) return null;
+  const line = list[(now.getDay() + 6) % 7];
+  return typeof line === 'string' ? line.replace(/^[^:]+:\s*/, '') : null;
 }
 
 const FEATURES = [
@@ -84,7 +104,7 @@ function author(a) {
 function servesFood(p) {
   const v = [p.servesLunch, p.servesDinner, p.servesBrunch];
   if (v.some((x) => x === true)) return true;
-  if (v.every((x) => x === false)) return false;
+  if (v.some((x) => x === false)) return false; // Google zegt uitdrukkelijk: geen lunch/diner
   return null;
 }
 
@@ -106,7 +126,7 @@ const FIELDS = [
   'types', 'currentOpeningHours', 'googleMapsUri', 'primaryTypeDisplayName', 'formattedAddress',
   'servesLunch', 'servesDinner', 'servesBrunch', 'priceRange', 'websiteUri', 'editorialSummary',
   'servesVegetarianFood', 'servesBeer', 'servesWine', 'servesCocktails', 'servesDessert', 'servesCoffee',
-  'outdoorSeating', 'goodForChildren', 'reservable',
+  'outdoorSeating', 'goodForChildren', 'reservable', 'nationalPhoneNumber',
 ].map((f) => 'places.' + f).join(',');
 
 export async function searchNearby({ lat, lng, radius, openNow = false, includedTypes = ['restaurant'] }, { apiKey, fetchFn = fetch }) {
@@ -135,7 +155,7 @@ export async function searchNearby({ lat, lng, radius, openNow = false, included
 }
 
 export function photoUrl(photoName, { apiKey }) {
-  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=400&key=${encodeURIComponent(apiKey)}`;
+  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${encodeURIComponent(apiKey)}`;
 }
 
 // Places where you can eat: restaurants, plus bars, pubs and cafés that Google says serve lunch, dinner or brunch.
@@ -147,6 +167,6 @@ export async function searchFood(q, opts) {
     searchNearby({ ...q, includedTypes: DRINK_TYPES }, opts),
   ]);
   const seen = new Set(food.map((r) => r.id));
-  const extra = drink.filter((r) => !seen.has(r.id) && (r.types.includes('restaurant') || r.servesFood === true));
+  const extra = drink.filter((r) => !seen.has(r.id) && (r.types.includes('restaurant') || r.servesFood !== false));
   return [...food, ...extra];
 }

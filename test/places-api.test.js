@@ -47,7 +47,7 @@ test('searchNearby throws with status on non-2xx', async () => {
 });
 
 test('photoUrl builds media URL', () => {
-  assert.equal(photoUrl('places/a/photos/p', { apiKey: 'K' }), 'https://places.googleapis.com/v1/places/a/photos/p/media?maxWidthPx=400&key=K');
+  assert.equal(photoUrl('places/a/photos/p', { apiKey: 'K' }), 'https://places.googleapis.com/v1/places/a/photos/p/media?maxWidthPx=800&key=K');
 });
 
 import { searchFood, normalizePlace } from '../src/places.js';
@@ -84,7 +84,7 @@ test('searchFood merges restaurants with bars/pubs/cafes that serve food', async
   };
   const r = await searchFood({ lat: 0, lng: 0, radius: 500 }, { apiKey: 'K', fetchFn });
   assert.deepEqual(calls, [['restaurant'], ['bar', 'pub', 'cafe', 'wine_bar']]);
-  assert.deepEqual(r.map((x) => x.id).sort(), ['both', 'pubfood', 'r1']);
+  assert.deepEqual(r.map((x) => x.id).sort(), ['both', 'pubfood', 'r1', 'unknown']); // onbekend eten = meenemen (veel Belgische cafés)
 });
 
 test('field mask includes price range, website, summary and feature fields', async () => {
@@ -113,6 +113,6 @@ test('field mask asks for photo/review attribution fields', async () => {
   assert.ok(calls[0].init.headers['X-Goog-FieldMask'].includes('places.photos'));
 });
 
-test('photoUrl uses 400px width', () => {
-  assert.match(photoUrl('places/a/photos/p', { apiKey: 'K' }), /maxWidthPx=400/);
+test('photoUrl uses 800px width', () => {
+  assert.match(photoUrl('places/a/photos/p', { apiKey: 'K' }), /maxWidthPx=800/);
 });

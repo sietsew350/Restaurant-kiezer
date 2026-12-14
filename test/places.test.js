@@ -165,3 +165,14 @@ test('generic Google one-liners are dropped; a review snippet is offered instead
   assert.match(q.summary, /bruine kroeg/);
   assert.equal(q.quote, null);
 });
+
+test('opening hours, phone and a Dutch kind for cafés without a type label', async () => {
+  const { normalizePlace } = await import('../src/places.js');
+  const days = ['maandag: 9–17', 'dinsdag: 9–17', 'woensdag: 9–17', 'donderdag: 9–17', 'vrijdag: 9–17', 'zaterdag: 9–17', 'zondag: Gesloten'];
+  const p = normalizePlace({ id: 'a', types: ['pub', 'bar'], nationalPhoneNumber: '050 12 34 56', currentOpeningHours: { openNow: true, nextCloseTime: '2026-12-14T22:00:00Z', weekdayDescriptions: days } }, { lat: 0, lng: 0 });
+  assert.equal(p.cuisine, 'Café');
+  assert.equal(p.phone, '050 12 34 56');
+  assert.equal(p.closesAt, '2026-12-14T22:00:00Z');
+  assert.ok(typeof p.hoursToday === 'string' && !p.hoursToday.includes(':  '));
+  assert.equal(normalizePlace({ id: 'b', currentOpeningHours: { nextCloseTime: 'nonsens' } }, { lat: 0, lng: 0 }).closesAt, null);
+});

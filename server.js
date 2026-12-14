@@ -20,13 +20,24 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
   const store = new SessionStore();
   const sockets = new Map(); // code -> Set<ws>
 
+  // Alleen foto's van zaken die nu in een etentje getoond worden (geen open proxy naar Google).
+  function knownPhoto(name) {
+    for (const s of store.sessions.values()) if (s.restaurants.some((r) => r.photoName === name)) return true;
+    return false;
+  }
+
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' });
+    next();
+  });
   app.get('/health', (_req, res) => res.type('text').send('ok'));
   app.get('/photo', async (req, res) => {
     const name = String(req.query.name || '');
-    if (!/^places\/[\w-]+\/photos\/[\w-]+$/.test(name) || !apiKey) return res.status(404).end();
+    if (!/^places\/[\w-]+\/photos\/[\w-]+$/.test(name) || !apiKey || !knownPhoto(name)) return res.status(404).end();
     try {
-      const r = await fetchFn(photoUrl(name, { apiKey }));
+      const r = await fetchFn(photoUrl(name, { apiKey }), { signal: AbortSignal.timeout(8000) });
       if (!r.ok) return res.status(502).end();
       res.set('Content-Type', r.headers.get('content-type') || 'image/jpeg');
       res.set('Cache-Control', 'public, max-age=86400');
@@ -41,8 +52,9 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 
   const send = (ws, msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
+  const isOnline = (s) => (pid) => [...(sockets.get(s.code) ?? [])].some((ws) => ws.pid === pid && ws.readyState === 1);
   const broadcast = (s) => {
-    for (const ws of sockets.get(s.code) ?? []) send(ws, { type: 'state', pid: ws.pid, state: s.publicState(ws.pid) });
+    for (const ws of sockets.get(s.code) ?? []) send(ws, { type: 'state', pid: ws.pid, state: s.publicState(ws.pid, isOnline(s)) });
   };
   
   // Vangnet tegen kosten: per etentje en per dag een maximum aantal zoekopdrachten (elk = 2 Google-aanvragen).
@@ -68,10 +80,30 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
     s.loading = true;
     try {
       const f = s.searchFilters();
-      const all = await search({ ...s.location, radius: f.radius, openNow: f.openNow });
-      const open = f.openNow ? all.filter((r) => r.openNow !== false) : all;
-      const top = selectTop(open, { maxPrice: f.maxPrice, excludeCuisines: s.allExcludes(), excludeIds: s.seenIds });
+      const find = async (radius) => {
+        const all = await search({ ...s.location, radius, openNow: f.openNow });
+        return f.openNow ? all.filter((r) => r.openNow !== false) : all;
+      };
+      const pick = (list) => selectTop(list, { maxPrice: f.maxPrice, excludeCuisines: s.allExcludes(), excludeIds: s.seenIds });
+      let list = await find(f.radius);
+      let top = pick(list);
+      let note = null;
+      // Te weinig nieuwe zaken: één keer verder zoeken (tot 5 km).
+      if (top.length < 6 && f.radius < 5000 && allowSearch(s)) {
+        const wider = await find(Math.min(5000, f.radius * 2.5)).catch(() => []);
+        const ids = new Set(list.map((r) => r.id));
+        list = [...list, ...wider.filter((r) => !ids.has(r.id))];
+        const more = pick(list);
+        if (more.length > top.length) { top = more; note = 'widened'; }
+      }
+      // Alles al gezien: toon ze opnieuw in plaats van een doodlopend scherm.
+      if (!top.length && s.seenIds.length) {
+        s.seenIds = [];
+        top = pick(list);
+        if (top.length) note = 'repeat';
+      }
       s.startRound(top, 'fresh');
+      if (note) s.notify(note, null);
     } catch (e) {
       console.error(e);
       s.phase = 'empty';
@@ -91,7 +123,14 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
   }
 
   wss.on('connection', (ws) => {
-    ws.on('close', () => ws.session && sockets.get(ws.session.code)?.delete(ws));
+    ws.alive = true;
+    ws.on('pong', () => { ws.alive = true; });
+    ws.on('close', () => {
+      const s = ws.session;
+      if (!s) return;
+      sockets.get(s.code)?.delete(ws);
+      broadcast(s); // de ander ziet dat je offline bent
+    });
     ws.on('error', () => {});
     ws.on('message', async (raw) => {
       try { await handle(ws, raw); } catch (e) { console.error('bericht mislukt', e?.message); }
@@ -121,9 +160,11 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
         attach(ws, s, pid);
         return broadcast(s);
       }
+      if (m.type === 'ping') return send(ws, { type: 'pong' });
       const s = ws.session;
       if (!s) return;
       const pid = ws.pid;
+      if (!s.has(pid)) return;
       switch (m.type) {
         case 'filters': s.setFilters(pid, m.filters); break;
         case 'exclude': s.setExclude(pid, m.list); break;
@@ -133,12 +174,26 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
         case 'unready': s.setReady(pid, false); break;
         case 'choose': s.choose(pid, m.rid); break;
         case 'again':
-          if (s.phase !== 'result' && s.phase !== 'empty') break;
-          return freshRound(s);
+          if (s.phase === 'empty' && !s.loading) return freshRound(s); // niets te verliezen
+          s.propose(pid); // vanaf de uitslag: de ander moet akkoord gaan
+          break;
+        case 'answer':
+          if (s.answer(pid, m.yes)) { broadcast(s); return freshRound(s); }
+          break;
+        case 'cancel': s.cancel(pid); break;
+        case 'leave': {
+          s.leave(pid);
+          sockets.get(s.code)?.delete(ws);
+          ws.session = null;
+          ws.pid = null;
+          break;
+        }
         case 'lobby':
-          if (s.isHost(pid)) { s.phase = 'lobby'; s.seenIds = []; s.ready = {}; }
+          if (s.phase !== 'empty' || s.loading) break;
+          s.phase = 'lobby'; s.seenIds = []; s.ready = {};
           break;
         case 'vote':
+          if (typeof m.rid !== 'string') break;
           s.vote(pid, m.rid, m.yes);
           if (s.isDone()) {
             const outcome = s.resolve();
@@ -151,9 +206,18 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
       broadcast(s);
   }
 
-  const sweeper = setInterval(() => store.sweep(), 10 * 60 * 1000);
+  const sweeper = setInterval(() => { for (const code of store.sweep()) sockets.delete(code); }, 10 * 60 * 1000);
   sweeper.unref();
-  server.on('close', () => clearInterval(sweeper));
+  // Hartslag: verbindingen die niet meer antwoorden (telefoon op slaap) worden gesloten.
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.alive) { ws.terminate(); continue; }
+      ws.alive = false;
+      ws.ping();
+    }
+  }, 30000);
+  heartbeat.unref();
+  server.on('close', () => { clearInterval(sweeper); clearInterval(heartbeat); });
   return server;
 }
 

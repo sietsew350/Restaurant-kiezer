@@ -1,12 +1,12 @@
-# Eetkeuze
+# Waar eten we?
 
 Kiezen waar je gaat eten, zonder van restaurant naar restaurant te lopen.
 
-1. Eén van jullie start een etentje en deelt de code of link.
-2. Je kiest hoe ver je wilt lopen, je budget en of het nu open moet zijn. Ieder geeft aan waar hij of zij geen zin in heeft.
-3. De app zoekt maximaal 10 restaurants in de buurt, met foto, beoordeling, prijs, afstand en reviews.
+1. Eén van jullie start een etentje en deelt de link.
+2. Ieder kiest apart hoe ver hij of zij wil lopen, het budget en waar hij of zij geen zin in heeft. De ander ziet dat niet. Of het nu open moet zijn, geldt voor jullie allebei.
+3. Pas als jullie allebei op "Klaar" tikken, zoekt de app maximaal 10 zaken in de buurt (restaurants en cafés waar je kunt eten), met foto, beoordeling, prijs, wandeltijd, openingsuren en reviews.
 4. Ieder swipet op de eigen telefoon. Wat de ander kiest, zie je niet.
-5. Hebben jullie allebei ja gezegd op meerdere restaurants? Dan kiest de app er één, met meer kans voor goed beoordeelde restaurants dichtbij. Ieder heeft één veto.
+5. Hebben jullie allebei ja gezegd op meerdere zaken? Dan kiest de app er één, en zie je ook alle andere matches om samen uit te kiezen. Ieder heeft één veto. Een nieuwe ronde start pas als de ander akkoord gaat.
 6. Geen match? Dan volgt een tweede ronde met de restaurants waar één van jullie ja op zei, en anders 10 nieuwe.
 
 ## 1. Google-sleutel aanmaken (eenmalig)
@@ -18,6 +18,8 @@ Kiezen waar je gaat eten, zonder van restaurant naar restaurant te lopen.
 5. Beperk de sleutel: bij **API-beperkingen** kies je alleen *Places API (New)*.
 
 De sleutel blijft op de server en komt nooit in de browser.
+
+De app doet zelf maximaal 100 zoekopdrachten per dag (instelbaar met de omgevingsvariabele `MAX_SEARCHES_PER_DAY`) en maximaal 20 per etentje. Zo blijf je binnen het gratis gebruik, ook als je in Google geen limiet kunt instellen.
 
 ## 2. Lokaal proberen
 

@@ -4,15 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2B1633">
-  <title>Restaurant-kiezer</title>
+  <title>Waar eten we?</title>
+  <meta name="description" content="Allebei swipen op je eigen telefoon, de app kiest waar jullie gaan eten.">
+  <meta property="og:title" content="Waar eten we?">
+  <meta property="og:description" content="Allebei swipen, de app kiest. In een paar minuten weten jullie waar jullie eten.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://restaurant-kiezer.onrender.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Waar eten we?">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="app" aria-live="polite"></main>
-  <div id="toast" role="alert" hidden></div>
+  <main id="app"></main>
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="toast" role="status" hidden></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

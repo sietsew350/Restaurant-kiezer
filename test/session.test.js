@@ -64,10 +64,10 @@ test('publicState hides other participants votes', () => {
   const st = s.publicState(b);
   assert.deepEqual(st.myVotes, {});
   assert.equal(JSON.stringify(st).includes('"x":true'), false);
-  const anna = st.participants.find((p) => p.id === a);
+  const anna = st.participants.find((p) => p.name === 'Anna');
   assert.equal(anna.votedCount, 1);
-  assert.equal(st.isHost, true);
-  assert.equal(s.publicState(a).isHost, true);
+  assert.equal(anna.me, false);
+  assert.equal(JSON.stringify(st).includes(a), false); // de geheime id van de ander lekt niet
 });
 
 test('isDone only when everyone voted on everything', () => {
@@ -184,4 +184,62 @@ test('all matches are shown and either partner can choose one of them', () => {
   s.choose(b, other);
   assert.equal(s.publicState(a).winner.id, other);
   assert.equal(s.publicState(a).chosenBy, 'Bram');
+});
+
+function toResult(ids, likedByBoth) {
+  const { s, a, b } = setup();
+  s.startRound(ids.map((id) => R(id)));
+  for (const p of [a, b]) for (const id of ids) s.vote(p, id, likedByBoth.includes(id));
+  s.resolve(() => 0);
+  return { s, a, b };
+}
+
+test('veto picks another match, tells the other, and the vetoed one cannot be chosen again', () => {
+  const { s, a, b } = toResult(['x', 'y'], ['x', 'y']);
+  const first = s.winnerId;
+  s.veto(a, () => 0);
+  assert.notEqual(s.winnerId, first);
+  assert.deepEqual(s.publicState(b).event && { type: s.publicState(b).event.type, name: s.publicState(b).event.name }, { type: 'veto', name: 'Anna' });
+  s.choose(b, first);
+  assert.notEqual(s.winnerId, first);
+});
+
+test('veto with no other match becomes a proposal; declining gives the veto back', () => {
+  const { s, a, b } = toResult(['x', 'y'], ['x']);
+  s.veto(a);
+  assert.equal(s.winnerId, 'x');
+  assert.deepEqual(s.publicState(b).proposal, { kind: 'veto', mine: false, name: 'Anna' });
+  assert.equal(s.answer(a, true), false); // je kunt je eigen voorstel niet goedkeuren
+  assert.equal(s.answer(b, false), false);
+  assert.equal(s.publicState(a).vetoUsed, false);
+  assert.equal(s.publicState(a).event.type, 'declined');
+});
+
+test('new round from the result needs the other to agree', () => {
+  const { s, a, b } = toResult(['x'], ['x']);
+  s.propose(a);
+  assert.equal(s.publicState(b).proposal.kind, 'again');
+  assert.equal(s.answer(b, true), true);
+  assert.equal(s.proposal, null);
+  s.propose(b);
+  s.cancel(b);
+  assert.equal(s.proposal, null);
+});
+
+test('leaving frees the seat and tells the other', () => {
+  const { s, a, b } = toResult(['x'], ['x']);
+  s.leave(b);
+  assert.equal(s.participants.length, 1);
+  assert.equal(s.phase, 'lobby');
+  assert.equal(s.publicState(a).event.type, 'left');
+  assert.ok(s.join('Nieuw'));
+});
+
+test('filters and exclusions are locked while you are ready', () => {
+  const { s, a } = setup();
+  s.setReady(a, true);
+  s.setFilters(a, { radius: 2000 });
+  s.setExclude(a, ['pizza']);
+  assert.equal(s.publicState(a).filters.radius, 1000);
+  assert.deepEqual(s.publicState(a).myExclude, []);
 });

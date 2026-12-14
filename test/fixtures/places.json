@@ -1,866 +1,1015 @@
 {
- "places": [
-  {
-   "id": "fx0",
-   "displayName": {
-    "text": "De Gouden Lepel"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Nederlands restaurant"
-   },
-   "types": [
-    "dutch_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.6,
-   "userRatingCount": 1240,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 1, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=De%20Gouden%20Lepel",
-   "location": {
-    "latitude": 52.3672,
-    "longitude": 4.8922
-   },
-   "reviews": [
+  "places": [
     {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
+      "id": "fx0",
+      "displayName": {
+        "text": "De Gouden Lepel"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Nederlands restaurant"
+      },
+      "types": [
+        "dutch_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.6,
+      "userRatingCount": 1240,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 1, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=De%20Gouden%20Lepel",
+      "location": {
+        "latitude": 52.3672,
+        "longitude": 4.8922
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Huiselijke Hollandse keuken met stamppot en een wisselend dagmenu."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "15"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "25"
+        }
+      },
+      "servesBeer": true,
+      "servesDessert": true,
+      "goodForChildren": true,
+      "websiteUri": "https://www.example.com/",
+      "nationalPhoneNumber": "050 10 34 56"
     },
     {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Huiselijke Hollandse keuken met stamppot en een wisselend dagmenu."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "15"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "25"
-    }
-   },
-   "servesBeer": true,
-   "servesDessert": true,
-   "goodForChildren": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx1",
-   "displayName": {
-    "text": "Trattoria Sole"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Italiaans restaurant"
-   },
-   "types": [
-    "italian_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.5,
-   "userRatingCount": 980,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 2, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Trattoria%20Sole",
-   "location": {
-    "latitude": 52.3692,
-    "longitude": 4.8922
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
-    },
-    {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Familiezaak met verse pasta en een kleine, goede wijnkaart."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
-    }
-   },
-   "servesWine": true,
-   "servesDessert": true,
-   "reservable": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx2",
-   "displayName": {
-    "text": "Pizzeria Fuoco"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Pizzeria"
-   },
-   "types": [
-    "pizza_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.4,
-   "userRatingCount": 2100,
-   "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 3, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Pizzeria%20Fuoco",
-   "location": {
-    "latitude": 52.371199999999995,
-    "longitude": 4.8922
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
+      "id": "fx1",
+      "displayName": {
+        "text": "Trattoria Sole"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Italiaans restaurant"
+      },
+      "types": [
+        "italian_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.5,
+      "userRatingCount": 980,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 2, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Trattoria%20Sole",
+      "location": {
+        "latitude": 52.3692,
+        "longitude": 4.8922
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Familiezaak met verse pasta en een kleine, goede wijnkaart."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        }
+      },
+      "servesWine": true,
+      "servesDessert": true,
+      "reservable": true,
+      "websiteUri": "https://www.example.com/"
     },
     {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Napolitaanse pizza uit de houtoven, snel en betaalbaar."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "10"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
-    }
-   },
-   "servesBeer": true,
-   "goodForChildren": true
-  },
-  {
-   "id": "fx3",
-   "displayName": {
-    "text": "Sakura Sushi"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Sushirestaurant"
-   },
-   "types": [
-    "sushi_restaurant",
-    "japanese_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.7,
-   "userRatingCount": 640,
-   "priceLevel": "PRICE_LEVEL_EXPENSIVE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 4, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Sakura%20Sushi",
-   "location": {
-    "latitude": 52.3732,
-    "longitude": 4.8922
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
-    },
-    {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Sushi en kleine Japanse gerechten aan de bar."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "50"
-    }
-   },
-   "servesWine": true,
-   "reservable": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx4",
-   "displayName": {
-    "text": "Burgerbar Oost"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Hamburgerrestaurant"
-   },
-   "types": [
-    "hamburger_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.3,
-   "userRatingCount": 1800,
-   "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 5, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Burgerbar%20Oost",
-   "location": {
-    "latitude": 52.3672,
-    "longitude": 4.8952
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
+      "id": "fx2",
+      "displayName": {
+        "text": "Pizzeria Fuoco"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Pizzeria"
+      },
+      "types": [
+        "pizza_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.4,
+      "userRatingCount": 2100,
+      "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 3, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Pizzeria%20Fuoco",
+      "location": {
+        "latitude": 52.371199999999995,
+        "longitude": 4.8922
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Napolitaanse pizza uit de houtoven, snel en betaalbaar."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "10"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        }
+      },
+      "servesBeer": true,
+      "goodForChildren": true,
+      "nationalPhoneNumber": "050 12 34 56"
     },
     {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Smash burgers, dikke frieten en milkshakes."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "10"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
-    }
-   },
-   "servesBeer": true,
-   "servesDessert": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx5",
-   "displayName": {
-    "text": "Masala Huis"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Indiaas restaurant"
-   },
-   "types": [
-    "indian_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.6,
-   "userRatingCount": 720,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 6, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Masala%20Huis",
-   "location": {
-    "latitude": 52.3692,
-    "longitude": 4.8952
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
-    },
-    {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Curry’s uit Noord-India met huisgemaakte naan."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
-    }
-   },
-   "servesVegetarianFood": true,
-   "servesBeer": true,
-   "reservable": true
-  },
-  {
-   "id": "fx6",
-   "displayName": {
-    "text": "Taqueria Luna"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Mexicaans restaurant"
-   },
-   "types": [
-    "mexican_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.2,
-   "userRatingCount": 410,
-   "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 7, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Taqueria%20Luna",
-   "location": {
-    "latitude": 52.371199999999995,
-    "longitude": 4.8952
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
+      "id": "fx3",
+      "displayName": {
+        "text": "Sakura Sushi"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Sushirestaurant"
+      },
+      "types": [
+        "sushi_restaurant",
+        "japanese_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.7,
+      "userRatingCount": 640,
+      "priceLevel": "PRICE_LEVEL_EXPENSIVE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 4, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Sakura%20Sushi",
+      "location": {
+        "latitude": 52.3732,
+        "longitude": 4.8922
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Sushi en kleine Japanse gerechten aan de bar."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "50"
+        }
+      },
+      "servesWine": true,
+      "reservable": true,
+      "websiteUri": "https://www.example.com/",
+      "nationalPhoneNumber": "050 13 34 56"
     },
     {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Taco’s en margarita’s in een vrolijke huiskamer."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "15"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "25"
-    }
-   },
-   "servesCocktails": true,
-   "servesVegetarianFood": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx7",
-   "displayName": {
-    "text": "Groen & Zo"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Vegetarisch restaurant"
-   },
-   "types": [
-    "vegetarian_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.8,
-   "userRatingCount": 330,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 8, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Groen%20%26%20Zo",
-   "location": {
-    "latitude": 52.3732,
-    "longitude": 4.8952
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
-    },
-    {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Plantaardige seizoenskeuken met veel groenten van dichtbij."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
-    }
-   },
-   "servesVegetarianFood": true,
-   "servesWine": true,
-   "servesCoffee": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx8",
-   "displayName": {
-    "text": "Bistro Le Coin"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Frans restaurant"
-   },
-   "types": [
-    "french_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.5,
-   "userRatingCount": 560,
-   "priceLevel": "PRICE_LEVEL_EXPENSIVE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 9, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Bistro%20Le%20Coin",
-   "location": {
-    "latitude": 52.3672,
-    "longitude": 4.8982
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
+      "id": "fx4",
+      "displayName": {
+        "text": "Burgerbar Oost"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Hamburgerrestaurant"
+      },
+      "types": [
+        "hamburger_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.3,
+      "userRatingCount": 1800,
+      "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 5, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Burgerbar%20Oost",
+      "location": {
+        "latitude": 52.3672,
+        "longitude": 4.8952
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Smash burgers, dikke frieten en milkshakes."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "10"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        }
+      },
+      "servesBeer": true,
+      "servesDessert": true,
+      "websiteUri": "https://www.example.com/"
     },
     {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Klassieke Franse bistro met steak frites en crème brûlée."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "40"
-    }
-   },
-   "servesWine": true,
-   "servesDessert": true,
-   "reservable": true
-  },
-  {
-   "id": "fx9",
-   "displayName": {
-    "text": "Lucky Dragon"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Chinees restaurant"
-   },
-   "types": [
-    "chinese_restaurant",
-    "restaurant"
-   ],
-   "rating": 4,
-   "userRatingCount": 890,
-   "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
-   "currentOpeningHours": {
-    "openNow": false
-   },
-   "formattedAddress": "Voorbeeldstraat 10, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Lucky%20Dragon",
-   "location": {
-    "latitude": 52.3692,
-    "longitude": 4.8982
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
-    },
-    {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Kantonese gerechten om te delen."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "15"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "25"
-    }
-   },
-   "servesBeer": true,
-   "goodForChildren": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx10",
-   "displayName": {
-    "text": "Meze Taverna"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Grieks restaurant"
-   },
-   "types": [
-    "greek_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.6,
-   "userRatingCount": 470,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 11, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Meze%20Taverna",
-   "location": {
-    "latitude": 52.371199999999995,
-    "longitude": 4.8982
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
+      "id": "fx5",
+      "displayName": {
+        "text": "Masala Huis"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Indiaas restaurant"
+      },
+      "types": [
+        "indian_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.6,
+      "userRatingCount": 720,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 6, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Masala%20Huis",
+      "location": {
+        "latitude": 52.3692,
+        "longitude": 4.8952
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Curry’s uit Noord-India met huisgemaakte naan."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        }
+      },
+      "servesVegetarianFood": true,
+      "servesBeer": true,
+      "reservable": true,
+      "nationalPhoneNumber": "050 15 34 56"
     },
     {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Griekse meze, souvlaki en een zonnig terras."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
-    }
-   },
-   "servesWine": true,
-   "outdoorSeating": true,
-   "reservable": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx11",
-   "displayName": {
-    "text": "Thai Orchid"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Thais restaurant"
-   },
-   "types": [
-    "thai_restaurant",
-    "restaurant"
-   ],
-   "rating": 4.4,
-   "userRatingCount": 650,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 12, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Thai%20Orchid",
-   "location": {
-    "latitude": 52.3732,
-    "longitude": 4.8982
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Sanne"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Heerlijk gegeten, vriendelijke bediening."
-     }
-    },
-    {
-     "authorAttribution": {
-      "displayName": "Mark"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Goede prijs-kwaliteit, wel druk in het weekend."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Thaise curry’s en wokgerechten, pittig als je wilt."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "15"
-    },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "25"
-    }
-   },
-   "servesVegetarianFood": true,
-   "servesBeer": true
-  },
-  {
-   "id": "fx12",
-   "displayName": {
-    "text": "Café De Kroon"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Pub"
-   },
-   "types": [
-    "pub",
-    "bar"
-   ],
-   "rating": 4.7,
-   "userRatingCount": 380,
-   "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
-   "servesDinner": true,
-   "servesLunch": true,
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 12, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Caf%C3%A9%20De%20Kroon",
-   "location": {
-    "latitude": 52.371199999999995,
-    "longitude": 4.8932
-   },
-   "reviews": [
-    {
-     "authorAttribution": {
-      "displayName": "Lotte"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Gezellig bruin café, de stoofvlees met frietjes is een aanrader."
-     }
+      "id": "fx6",
+      "displayName": {
+        "text": "Taqueria Luna"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Mexicaans restaurant"
+      },
+      "types": [
+        "mexican_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.2,
+      "userRatingCount": 410,
+      "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 7, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Taqueria%20Luna",
+      "location": {
+        "latitude": 52.371199999999995,
+        "longitude": 4.8952
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Taco’s en margarita’s in een vrolijke huiskamer."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "15"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "25"
+        }
+      },
+      "servesCocktails": true,
+      "servesVegetarianFood": true,
+      "websiteUri": "https://www.example.com/",
+      "nationalPhoneNumber": "050 16 34 56"
     },
     {
-     "authorAttribution": {
-      "displayName": "Jeroen"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Grote bierkaart en eerlijke borden eten."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Bruin café met stoofvlees, croques en een grote bierkaart."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "15"
+      "id": "fx7",
+      "displayName": {
+        "text": "Groen & Zo"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Vegetarisch restaurant"
+      },
+      "types": [
+        "vegetarian_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.8,
+      "userRatingCount": 330,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 8, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Groen%20%26%20Zo",
+      "location": {
+        "latitude": 52.3732,
+        "longitude": 4.8952
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Plantaardige seizoenskeuken met veel groenten van dichtbij."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        }
+      },
+      "servesVegetarianFood": true,
+      "servesWine": true,
+      "servesCoffee": true,
+      "websiteUri": "https://www.example.com/"
     },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "25"
-    }
-   },
-   "servesBeer": true,
-   "outdoorSeating": true,
-   "goodForChildren": true,
-   "websiteUri": "https://www.example.com/"
-  },
-  {
-   "id": "fx13",
-   "displayName": {
-    "text": "Bierhuis Het Anker"
-   },
-   "primaryTypeDisplayName": {
-    "text": "Bar"
-   },
-   "types": [
-    "bar"
-   ],
-   "rating": 4.6,
-   "userRatingCount": 520,
-   "priceLevel": "PRICE_LEVEL_MODERATE",
-   "servesDinner": true,
-   "servesLunch": true,
-   "currentOpeningHours": {
-    "openNow": true
-   },
-   "formattedAddress": "Voorbeeldstraat 13, Amsterdam",
-   "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Bierhuis%20Het%20Anker",
-   "location": {
-    "latitude": 52.368199999999995,
-    "longitude": 4.8962
-   },
-   "reviews": [
     {
-     "authorAttribution": {
-      "displayName": "Lotte"
-     },
-     "rating": 5,
-     "text": {
-      "text": "Gezellig bruin café, de stoofvlees met frietjes is een aanrader."
-     }
+      "id": "fx8",
+      "displayName": {
+        "text": "Bistro Le Coin"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Frans restaurant"
+      },
+      "types": [
+        "french_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.5,
+      "userRatingCount": 560,
+      "priceLevel": "PRICE_LEVEL_EXPENSIVE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 9, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Bistro%20Le%20Coin",
+      "location": {
+        "latitude": 52.3672,
+        "longitude": 4.8982
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Klassieke Franse bistro met steak frites en crème brûlée."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "40"
+        }
+      },
+      "servesWine": true,
+      "servesDessert": true,
+      "reservable": true,
+      "nationalPhoneNumber": "050 18 34 56"
     },
     {
-     "authorAttribution": {
-      "displayName": "Jeroen"
-     },
-     "rating": 4,
-     "text": {
-      "text": "Grote bierkaart en eerlijke borden eten."
-     }
-    }
-   ],
-   "editorialSummary": {
-    "text": "Bierhuis met 200 bieren en Belgische klassiekers op de kaart."
-   },
-   "priceRange": {
-    "startPrice": {
-     "currencyCode": "EUR",
-     "units": "20"
+      "id": "fx9",
+      "displayName": {
+        "text": "Lucky Dragon"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Chinees restaurant"
+      },
+      "types": [
+        "chinese_restaurant",
+        "restaurant"
+      ],
+      "rating": 4,
+      "userRatingCount": 890,
+      "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
+      "currentOpeningHours": {
+        "openNow": false,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 10, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Lucky%20Dragon",
+      "location": {
+        "latitude": 52.3692,
+        "longitude": 4.8982
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Kantonese gerechten om te delen."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "15"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "25"
+        }
+      },
+      "servesBeer": true,
+      "goodForChildren": true,
+      "websiteUri": "https://www.example.com/",
+      "nationalPhoneNumber": "050 19 34 56"
     },
-    "endPrice": {
-     "currencyCode": "EUR",
-     "units": "30"
+    {
+      "id": "fx10",
+      "displayName": {
+        "text": "Meze Taverna"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Grieks restaurant"
+      },
+      "types": [
+        "greek_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.6,
+      "userRatingCount": 470,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 11, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Meze%20Taverna",
+      "location": {
+        "latitude": 52.371199999999995,
+        "longitude": 4.8982
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Griekse meze, souvlaki en een zonnig terras."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        }
+      },
+      "servesWine": true,
+      "outdoorSeating": true,
+      "reservable": true,
+      "websiteUri": "https://www.example.com/"
+    },
+    {
+      "id": "fx11",
+      "displayName": {
+        "text": "Thai Orchid"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Thais restaurant"
+      },
+      "types": [
+        "thai_restaurant",
+        "restaurant"
+      ],
+      "rating": 4.4,
+      "userRatingCount": 650,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 12, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Thai%20Orchid",
+      "location": {
+        "latitude": 52.3732,
+        "longitude": 4.8982
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Sanne"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Heerlijk gegeten, vriendelijke bediening."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Mark"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Goede prijs-kwaliteit, wel druk in het weekend."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Thaise curry’s en wokgerechten, pittig als je wilt."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "15"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "25"
+        }
+      },
+      "servesVegetarianFood": true,
+      "servesBeer": true,
+      "nationalPhoneNumber": "050 21 34 56"
+    },
+    {
+      "id": "fx12",
+      "displayName": {
+        "text": "Café De Kroon"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Pub"
+      },
+      "types": [
+        "pub",
+        "bar"
+      ],
+      "rating": 4.7,
+      "userRatingCount": 380,
+      "priceLevel": "PRICE_LEVEL_INEXPENSIVE",
+      "servesDinner": true,
+      "servesLunch": true,
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T22:30:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 12, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Caf%C3%A9%20De%20Kroon",
+      "location": {
+        "latitude": 52.371199999999995,
+        "longitude": 4.8932
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Lotte"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Gezellig bruin café, de stoofvlees met frietjes is een aanrader."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Jeroen"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Grote bierkaart en eerlijke borden eten."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Bruin café met stoofvlees, croques en een grote bierkaart."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "15"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "25"
+        }
+      },
+      "servesBeer": true,
+      "outdoorSeating": true,
+      "goodForChildren": true,
+      "websiteUri": "https://www.example.com/",
+      "nationalPhoneNumber": "050 22 34 56"
+    },
+    {
+      "id": "fx13",
+      "displayName": {
+        "text": "Bierhuis Het Anker"
+      },
+      "primaryTypeDisplayName": {
+        "text": "Bar"
+      },
+      "types": [
+        "bar"
+      ],
+      "rating": 4.6,
+      "userRatingCount": 520,
+      "priceLevel": "PRICE_LEVEL_MODERATE",
+      "servesDinner": true,
+      "servesLunch": true,
+      "currentOpeningHours": {
+        "openNow": true,
+        "nextCloseTime": "2026-12-14T21:00:00Z",
+        "weekdayDescriptions": [
+          "maandag: 11:30–22:00",
+          "dinsdag: 11:30–22:00",
+          "woensdag: Gesloten",
+          "donderdag: 11:30–22:00",
+          "vrijdag: 11:30–23:00",
+          "zaterdag: 11:30–23:00",
+          "zondag: 12:00–21:30"
+        ]
+      },
+      "formattedAddress": "Voorbeeldstraat 13, Amsterdam",
+      "googleMapsUri": "https://www.google.com/maps/search/?api=1&query=Bierhuis%20Het%20Anker",
+      "location": {
+        "latitude": 52.368199999999995,
+        "longitude": 4.8962
+      },
+      "reviews": [
+        {
+          "authorAttribution": {
+            "displayName": "Lotte"
+          },
+          "rating": 5,
+          "text": {
+            "text": "Gezellig bruin café, de stoofvlees met frietjes is een aanrader."
+          }
+        },
+        {
+          "authorAttribution": {
+            "displayName": "Jeroen"
+          },
+          "rating": 4,
+          "text": {
+            "text": "Grote bierkaart en eerlijke borden eten."
+          }
+        }
+      ],
+      "editorialSummary": {
+        "text": "Bierhuis met 200 bieren en Belgische klassiekers op de kaart."
+      },
+      "priceRange": {
+        "startPrice": {
+          "currencyCode": "EUR",
+          "units": "20"
+        },
+        "endPrice": {
+          "currencyCode": "EUR",
+          "units": "30"
+        }
+      },
+      "servesBeer": true,
+      "servesWine": true,
+      "outdoorSeating": true,
+      "websiteUri": "https://www.example.com/"
     }
-   },
-   "servesBeer": true,
-   "servesWine": true,
-   "outdoorSeating": true,
-   "websiteUri": "https://www.example.com/"
-  }
- ]
+  ]
 }

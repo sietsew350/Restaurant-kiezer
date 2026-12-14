@@ -33,11 +33,19 @@ export class Session {
     this.round = 0;
     this.roundType = 'fresh';
     this.failed = false;
+    this.proposal = null; // { kind: 'again' | 'veto', from: pid }
+    this.event = null; // laatste melding voor de telefoons: { n, type, by, name }
+    this.eventN = 0;
     this.touchedAt = Date.now();
   }
 
+  notify(type, by) {
+    this.event = { n: ++this.eventN, type, by, name: this.nameOf(by) };
+  }
+
+  nameOf(pid) { return this.participants.find((p) => p.id === pid)?.name ?? ''; }
+
   touch() { this.touchedAt = Date.now(); }
-  isHost(pid) { return this.participants.some((p) => p.id === pid); } // iedereen mag filters zetten en starten
   has(pid) { return this.participants.some((p) => p.id === pid); }
 
   join(name, pid) {
@@ -49,12 +57,30 @@ export class Session {
     }
     if (this.participants.length >= MAX_PEOPLE) return null;
     const id = randomUUID();
-    this.participants.push({ id, name: String(name || 'Gast').slice(0, 30) });
+    this.participants.push({ id, pub: randomUUID().slice(0, 8), name: String(name || 'Gast').slice(0, 30) });
     return id;
   }
 
+  // Echt verlaten: de plaats komt vrij en de ander krijgt een melding.
+  leave(pid) {
+    if (!this.has(pid)) return;
+    this.touch();
+    const name = this.nameOf(pid);
+    this.participants = this.participants.filter((p) => p.id !== pid);
+    for (const map of [this.prefs, this.ready, this.excludeCuisines, this.votes, this.vetoes]) delete map[pid];
+    if (this.phase !== 'lobby') {
+      this.phase = 'lobby';
+      this.restaurants = [];
+      this.candidates = [];
+      this.winnerId = null;
+    }
+    this.ready = {};
+    this.proposal = null;
+    this.event = { n: ++this.eventN, type: 'left', by: pid, name };
+  }
+
   setFilters(pid, f = {}) {
-    if (!this.isHost(pid)) return;
+    if (!this.has(pid) || this.ready[pid]) return; // na 'klaar' vergrendeld
     this.touch();
     if (!f || typeof f !== 'object') return;
     const mine = this.prefsOf(pid);
@@ -63,7 +89,7 @@ export class Session {
     if (typeof f.openNow === 'boolean') this.filters.openNow = f.openNow;
   }
 
-  prefsOf(pid) { return (this.prefs[pid] ??= { radius: 1000, maxPrice: 4 }); }
+  prefsOf(pid) { return (this.prefs[pid] ??= { radius: 1000, maxPrice: 2 }); }
 
   // Er wordt gezocht met de ruimste voorkeur van de twee; wie minder wil, ziet een label op de kaart.
   searchFilters() {
@@ -76,7 +102,7 @@ export class Session {
   }
 
   setExclude(pid, list) {
-    if (!this.has(pid) || !Array.isArray(list)) return;
+    if (!this.has(pid) || this.ready[pid] || !Array.isArray(list)) return;
     this.touch();
     this.excludeCuisines[pid] = list.filter((x) => CUISINE_KEYS.includes(x));
   }
@@ -103,6 +129,7 @@ export class Session {
     this.round += 1;
     this.chosenBy = null;
     this.ready = {};
+    this.proposal = null;
     this.roundType = type;
     this.failed = false;
     this.phase = restaurants.length ? 'swiping' : 'empty';
@@ -137,31 +164,67 @@ export class Session {
     return 'fresh';
   }
 
+  // Veto: de app kiest een andere match. Is er geen andere, dan wordt het een voorstel
+  // voor een nieuwe ronde dat de ander moet goedkeuren.
   veto(pid, rng = Math.random) {
-    if (this.phase !== 'result' || !this.has(pid) || this.vetoes[pid]) return;
+    if (this.phase !== 'result' || !this.has(pid) || this.vetoes[pid] || this.proposal) return;
     this.touch();
     this.vetoes[pid] = true;
+    const rest = this.candidates.filter((r) => r.id !== this.winnerId && !this.vetoedIds.includes(r.id));
+    if (!rest.length) {
+      this.proposal = { kind: 'veto', from: pid };
+      return;
+    }
     this.vetoedIds.push(this.winnerId);
-    this.winnerId = pickWinner(this.candidates, this.vetoedIds, rng).id;
+    this.winnerId = pickWinner(rest, [], rng).id;
+    this.chosenBy = null;
+    this.notify('veto', pid);
   }
 
-  // Na overleg kiezen jullie zelf een van de matches.
+  // 'Nieuwe ronde' vanaf de uitslag: de ander moet akkoord gaan.
+  propose(pid) {
+    if (this.phase !== 'result' || !this.has(pid) || this.proposal) return;
+    this.touch();
+    this.proposal = { kind: 'again', from: pid };
+  }
+
+  // Antwoord van de ander. Geeft true als er een nieuwe ronde moet komen.
+  answer(pid, yes) {
+    const pr = this.proposal;
+    if (!pr || !this.has(pid) || pr.from === pid) return false;
+    this.touch();
+    this.proposal = null;
+    if (yes === true) return true;
+    if (pr.kind === 'veto') this.vetoes[pr.from] = false; // veto niet verbruikt
+    this.notify('declined', pid);
+    return false;
+  }
+
+  cancel(pid) {
+    if (this.proposal?.from !== pid) return;
+    if (this.proposal.kind === 'veto') this.vetoes[pid] = false;
+    this.proposal = null;
+  }
+
+  // Na overleg kiezen jullie zelf een van de matches (niet een gevetode).
   choose(pid, rid) {
     if (this.phase !== 'result' || !this.has(pid)) return;
-    if (!this.candidates.some((r) => r.id === rid)) return;
+    if (!this.candidates.some((r) => r.id === rid) || this.vetoedIds.includes(rid)) return;
     this.touch();
     this.winnerId = rid;
     this.chosenBy = this.participants.find((p) => p.id === pid).name;
   }
 
-  publicState(pid) {
+  publicState(pid, isOnline = () => true) {
+    const pr = this.proposal;
+    const ev = this.event;
     return {
       code: this.code,
       phase: this.phase,
-      you: pid,
-      isHost: this.isHost(pid),
       participants: this.participants.map((p) => ({
-        id: p.id,
+        pub: p.pub,
+        me: p.id === pid,
+        online: isOnline(p.id),
         name: p.name,
         votedCount: Object.keys(this.votes[p.id] ?? {}).length,
         ready: !!this.ready[p.id],
@@ -178,6 +241,9 @@ export class Session {
       winner: this.restaurants.find((r) => r.id === this.winnerId) ?? null,
       vetoUsed: !!this.vetoes[pid],
       matches: this.phase === 'result' ? this.candidates : [],
+      vetoedIds: this.phase === 'result' ? this.vetoedIds : [],
+      proposal: pr ? { kind: pr.kind, mine: pr.from === pid, name: this.nameOf(pr.from) } : null,
+      event: ev ? { n: ev.n, type: ev.type, mine: ev.by === pid, name: ev.name } : null,
       chosenBy: this.chosenBy ?? null,
     };
   }
@@ -199,6 +265,8 @@ export class SessionStore {
   get(code) { return this.sessions.get(String(code || '').toUpperCase()); }
 
   sweep(now = Date.now()) {
-    for (const [code, s] of this.sessions) if (now - s.touchedAt > IDLE_MS) this.sessions.delete(code);
+    const gone = [];
+    for (const [code, s] of this.sessions) if (now - s.touchedAt > IDLE_MS) { this.sessions.delete(code); gone.push(code); }
+    return gone;
   }
 }
