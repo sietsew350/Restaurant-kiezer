@@ -471,7 +471,10 @@ function renderEmpty() {
   const s = state;
   app.innerHTML = `
     <div class="center">
-      ${s.failed ? `
+      ${s.failReason === 'limit' ? `
+        <h2>Even pauze</h2>
+        <p class="muted">Het maximum aantal zoekopdrachten is bereikt (vangnet tegen kosten). Probeer het morgen opnieuw of start een nieuw etentje.</p>
+      ` : s.failed ? `
         <h2>Restaurants ophalen lukte niet</h2>
         <p class="muted">Controleer je internetverbinding en probeer het opnieuw.</p>
         <button class="btn" id="retry">Opnieuw proberen</button>

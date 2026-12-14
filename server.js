@@ -38,15 +38,33 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
   app.use(express.static(path.join(ROOT, 'public')));
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 
   const send = (ws, msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
   const broadcast = (s) => {
     for (const ws of sockets.get(s.code) ?? []) send(ws, { type: 'state', pid: ws.pid, state: s.publicState(ws.pid) });
   };
   
+  // Vangnet tegen kosten: per etentje en per dag een maximum aantal zoekopdrachten (elk = 2 Google-aanvragen).
+  const daily = { day: '', count: 0 };
+  const DAILY_MAX = Number(process.env.MAX_SEARCHES_PER_DAY) || 100;
+  const SESSION_MAX = 20;
+  function allowSearch(s) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (daily.day !== today) { daily.day = today; daily.count = 0; }
+    if (daily.count >= DAILY_MAX || (s.searches ?? 0) >= SESSION_MAX) return false;
+    daily.count += 1;
+    s.searches = (s.searches ?? 0) + 1;
+    return true;
+  }
+
   async function freshRound(s) {
     if (s.loading) return;
+    if (!allowSearch(s)) {
+      s.phase = 'empty';
+      s.failed = 'limit';
+      return broadcast(s);
+    }
     s.loading = true;
     try {
       const f = s.searchFilters();
@@ -74,17 +92,29 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
 
   wss.on('connection', (ws) => {
     ws.on('close', () => ws.session && sockets.get(ws.session.code)?.delete(ws));
+    ws.on('error', () => {});
     ws.on('message', async (raw) => {
+      try { await handle(ws, raw); } catch (e) { console.error('bericht mislukt', e?.message); }
+    });
+  });
+
+  async function handle(ws, raw) {
       let m;
       try { m = JSON.parse(raw); } catch { return; }
+      if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.type !== 'string') return;
       if (m.type === 'create') {
-        if (typeof m.lat !== 'number' || typeof m.lng !== 'number') return send(ws, { type: 'error', message: 'Locatie ontbreekt.' });
+        if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng) || Math.abs(m.lat) > 90 || Math.abs(m.lng) > 180) return send(ws, { type: 'error', message: 'Locatie ontbreekt.' });
+        ws.creates = (ws.creates ?? 0) + 1;
+        if (ws.creates > 5) return send(ws, { type: 'error', message: 'Even wachten: te veel nieuwe etentjes na elkaar.' });
         const s = store.create({ lat: m.lat, lng: m.lng });
+        if (!s) return send(ws, { type: 'error', message: 'Het is even te druk. Probeer het straks opnieuw.' });
         attach(ws, s, s.join(m.name));
         return broadcast(s);
       }
       if (m.type === 'join') {
-        const s = store.get(m.code);
+        ws.joins = (ws.joins ?? 0) + 1;
+        if (ws.joins > 20) return send(ws, { type: 'error', message: 'Te veel pogingen. Herlaad de pagina.' });
+        const s = store.get(typeof m.code === 'string' ? m.code : '');
         if (!s) return send(ws, { type: 'error', message: 'Etentje niet gevonden. Klopt de code?', code: 'not_found' });
         const pid = s.join(m.name, m.pid);
         if (!pid) return send(ws, { type: 'error', message: 'Dit etentje is al vol. Start zelf een nieuw etentje.', code: 'full' });
@@ -119,8 +149,7 @@ export function createServer({ apiKey = process.env.GOOGLE_MAPS_API_KEY, searchF
         default: return;
       }
       broadcast(s);
-    });
-  });
+  }
 
   const sweeper = setInterval(() => store.sweep(), 10 * 60 * 1000);
   sweeper.unref();

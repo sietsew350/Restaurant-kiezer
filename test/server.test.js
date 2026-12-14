@@ -165,3 +165,35 @@ test('again is ignored during swiping', async () => {
   assert.equal(call, 1);
   a.ws.close(); b.ws.close(); s.close();
 });
+
+test('garbage messages do not crash the server', async () => {
+  const { s, a, b } = await pair(async () => [R('x')]);
+  for (const raw of ['null', '5', '[]', '"x"', '{"type":5}', '{"type":"filters","filters":null}', '{"type":"join","code":{"a":1}}', '{"type":"create","lat":1e308,"lng":1}']) a.ws.send(raw);
+  a.ws.send('x'.repeat(20000)); // te groot: verbinding wordt gesloten, server blijft draaien
+  await new Promise((r) => setTimeout(r, 100));
+  b.send({ type: 'start' });
+  const c = await openClient(s.address().port);
+  c.send({ type: 'create', name: 'C', lat: 1, lng: 1 });
+  await c.wait((m) => m.type === 'state');
+  a.ws.close(); b.ws.close(); c.ws.close(); s.close();
+});
+
+test('one phone cannot create endless sessions', async () => {
+  const s = createServer({ searchFn: async () => [] });
+  await new Promise((r) => s.listen(0, r));
+  const a = await openClient(s.address().port);
+  for (let i = 0; i < 8; i++) a.send({ type: 'create', name: 'A', lat: 1, lng: 1 });
+  await a.wait((m) => m.type === 'error' && /te veel/.test(m.message));
+  assert.equal(a.msgs.filter((m) => m.type === 'state').length, 5);
+  a.ws.close(); s.close();
+});
+
+test('searches per session are capped (cost safety net)', async () => {
+  let calls = 0;
+  const { s, a, b } = await pair(async () => { calls++; return []; });
+  a.send({ type: 'start' }); b.send({ type: 'start' });
+  for (let i = 0; i < 40; i++) { a.send({ type: 'again' }); await new Promise((r) => setTimeout(r, 5)); }
+  await a.wait((m) => m.state?.failReason === 'limit');
+  assert.equal(calls, 20);
+  a.ws.close(); b.ws.close(); s.close();
+});

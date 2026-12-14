@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { matches, pickWinner, nextRound } from './decide.js';
+import { CUISINE_KEYS } from './places.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const RADII = [500, 1000, 2000];
@@ -77,7 +78,7 @@ export class Session {
   setExclude(pid, list) {
     if (!this.has(pid) || !Array.isArray(list)) return;
     this.touch();
-    this.excludeCuisines[pid] = list.filter((x) => typeof x === 'string').slice(0, 20);
+    this.excludeCuisines[pid] = list.filter((x) => CUISINE_KEYS.includes(x));
   }
 
   // Geeft true als iedereen klaar is en de zoektocht mag starten.
@@ -172,6 +173,7 @@ export class Session {
       round: this.round,
       roundType: this.roundType,
       failed: !!this.failed,
+      failReason: this.failed || null,
       matchCount: this.phase === 'result' ? this.candidates.length : 0,
       winner: this.restaurants.find((r) => r.id === this.winnerId) ?? null,
       vetoUsed: !!this.vetoes[pid],
@@ -185,8 +187,10 @@ export class SessionStore {
   constructor() { this.sessions = new Map(); }
 
   create(location) {
+    if (this.sessions.size >= 5000) return null;
     let code;
-    do code = makeCode(); while (this.sessions.has(code));
+    let tries = 0;
+    do { code = makeCode(); if (++tries > 200) return null; } while (this.sessions.has(code));
     const s = new Session(code, location);
     this.sessions.set(code, s);
     return s;
