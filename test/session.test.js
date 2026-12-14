@@ -25,10 +25,12 @@ test('create/get round trip and default filters', () => {
   assert.deepEqual(s.filters, { radius: 1000, maxPrice: 4, openNow: true });
 });
 
-test('only host can set filters, values are clamped to allowed options', () => {
+test('both partners can set filters, values are clamped to allowed options', () => {
   const { s, a, b } = setup();
-  s.setFilters(b, { radius: 2000 });
-  assert.equal(s.filters.radius, 1000);
+  s.setFilters(b, { radius: 500 });
+  assert.equal(s.filters.radius, 500);
+  s.setFilters('stranger', { radius: 2000 });
+  assert.equal(s.filters.radius, 500);
   s.setFilters(a, { radius: 2000, maxPrice: 2, openNow: false });
   assert.deepEqual(s.filters, { radius: 2000, maxPrice: 2, openNow: false });
   s.setFilters(a, { radius: 99999, maxPrice: 9 });
@@ -62,7 +64,7 @@ test('publicState hides other participants votes', () => {
   assert.equal(JSON.stringify(st).includes('"x":true'), false);
   const anna = st.participants.find((p) => p.id === a);
   assert.equal(anna.votedCount, 1);
-  assert.equal(st.isHost, false);
+  assert.equal(st.isHost, true);
   assert.equal(s.publicState(a).isHost, true);
 });
 

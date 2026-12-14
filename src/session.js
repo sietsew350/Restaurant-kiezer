@@ -34,7 +34,7 @@ export class Session {
   }
 
   touch() { this.touchedAt = Date.now(); }
-  isHost(pid) { return this.participants[0]?.id === pid; }
+  isHost(pid) { return this.participants.some((p) => p.id === pid); } // iedereen mag filters zetten en starten
   has(pid) { return this.participants.some((p) => p.id === pid); }
 
   join(name, pid) {
